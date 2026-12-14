@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bucket list deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a personal collectible deck, loud pictures, almost no words
+   IDEA premium trading cards: full-bleed art, rarity frame, five fixed stats in the same slots
+   PICTURE every card is a full-bleed scene; a real photo can replace it from the back
+   COLOUR night-black table, rarity colours for frames, one stat colour each
+   TYPE Anton for names, Barlow Condensed for labels
+   LAYOUT laptop: header row then a grid of equal 5:7 cards; phone: two columns */
+:root{color-scheme:dark;--bg:#0c0d11;--ink:#f3f1ec;--mute:#9a9ca6;--line:#262833;--chip:#171920}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow Condensed",system-ui,sans-serif;overflow-x:clip}
+.ms{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.ms svg{width:1em;height:1em;display:block}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 56px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px;margin-bottom:22px}
+h1{font:400 clamp(40px,7vw,64px)/1 Anton,Impact,sans-serif;letter-spacing:.01em;margin:0}
+.count{font-size:18px;color:var(--mute);margin:6px 0 0}
+.count b{color:var(--ink);font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font:700 16px "Barlow Condensed",sans-serif;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:0 14px;height:40px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.chip .ms{font-size:18px}
+.chip[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}
+.chip:focus-visible,button:focus-visible,select:focus-visible,label.btn:focus-within{outline:2px solid #7cc4ff;outline-offset:2px}
+select{font:700 16px "Barlow Condensed",sans-serif;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:999px;height:40px;padding:0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 20px;font-size:16px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;transform:rotate(45deg);background:var(--r);display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:clamp(12px,2vw,22px)}
+.card{aspect-ratio:5/7;perspective:1200px;cursor:pointer;border-radius:16px}
+.inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.card.flip .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:16px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;container-type:inline-size;background:#15171d;box-shadow:inset 0 0 0 2px var(--r),0 0 0 1px #000}
+.back{transform:rotateY(180deg)}
+.art,.art svg,.art img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(6,7,10,.92) 0%,rgba(6,7,10,.55) 30%,rgba(6,7,10,0) 55%),linear-gradient(to bottom,rgba(6,7,10,.45),rgba(6,7,10,0) 22%)}
+.frame{position:absolute;inset:3.2cqi;border:1px solid color-mix(in srgb,var(--r) 70%,transparent);border-radius:10px;pointer-events:none}
+.top{position:absolute;top:6cqi;left:6cqi;right:6cqi;display:flex;justify-content:space-between;align-items:center}
+.suit{width:13cqi;height:13cqi;border-radius:50%;background:rgba(10,11,14,.55);display:grid;place-items:center;font-size:8cqi;color:#fff}
+.gem{width:7.5cqi;height:7.5cqi;transform:rotate(45deg);background:var(--r);box-shadow:0 0 0 1.2cqi rgba(10,11,14,.5)}
+.bot{position:absolute;left:7cqi;right:7cqi;bottom:6.5cqi}
+.age{font:700 6.4cqi/1 "Barlow Condensed",sans-serif;color:var(--r);margin:0 0 1.5cqi}
+.name{font:400 14.5cqi/1 Anton,Impact,sans-serif;margin:0 0 4.5cqi;text-wrap:balance;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3cqi}
+.st{display:grid;justify-items:center;gap:1.6cqi}
+.st .ms{font-size:7.6cqi;color:var(--c)}
+.pips{display:flex;gap:.7cqi;width:100%}
+.pips b{flex:1;height:1.4cqi;border-radius:2px;background:rgba(255,255,255,.18)}
+.pips b.on{background:var(--c)}
+.stamp{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font:400 13cqi/1 Anton,Impact,sans-serif;color:#7dffb0;border:1cqi solid #7dffb0;border-radius:3cqi;padding:1.5cqi 4cqi;background:rgba(6,30,16,.45);display:none}
+.card.done .stamp{display:block}
+.back .art{opacity:.22}
+.bk{position:absolute;inset:0;padding:8cqi 7cqi;display:flex;flex-direction:column;gap:3cqi;background:linear-gradient(to bottom,rgba(12,13,17,.6),rgba(12,13,17,.92))}
+.bk .name{font-size:12cqi;margin:0}
+.tag{font:700 6.2cqi/1.1 "Barlow Condensed",sans-serif;color:var(--r);margin:0}
+.kv{margin:1cqi 0 0;font:500 6.6cqi/1.25 "Barlow Condensed",sans-serif;color:#d9d7d2}
+.kv b{display:block;font-weight:700;font-size:5.4cqi;color:var(--mute);margin-bottom:.6cqi}
+.rows{display:grid;gap:1.6cqi;margin-top:1cqi}
+.row{display:grid;grid-template-columns:7cqi minmax(0,1fr) 5cqi;align-items:center;gap:2cqi;font:700 5.8cqi/1 "Barlow Condensed",sans-serif;color:#d9d7d2}
+.row .ms{font-size:6.6cqi;color:var(--c)}
+.row .pips b{height:1.8cqi}
+.acts{margin-top:auto;display:flex;gap:2cqi;flex-wrap:wrap}
+.btn{font:700 max(13px,6cqi)/1 "Barlow Condensed",sans-serif;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;min-height:max(30px,13cqi);padding:0 3.6cqi;display:inline-flex;align-items:center;gap:1.4cqi;cursor:pointer}
+.btn .ms{font-size:max(14px,6.6cqi)}
+.btn.on{background:#7dffb0;color:#08210f;border-color:#7dffb0}
+.btn.on .ms{color:#08210f}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.hint{margin:26px 0 0;color:var(--mute);font-size:16px}
+.empty{color:var(--mute);padding:40px 0}
+@media (max-width:600px){header{align-items:flex-start}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.inner{transition:none}}
+.chip.on{background:#7dffb0;color:#08210f;border-color:#7dffb0}
+dialog{background:#15171d;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(360px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{font:400 32px/1 Anton,Impact,sans-serif;margin:0 0 8px}
+dialog p{margin:0 0 14px;color:var(--mute)}
+dialog input{width:100%;font:500 18px "Barlow Condensed",sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 12px}
+dialog input:focus-visible{outline:2px solid #7cc4ff;outline-offset:1px}
+dialog .err{color:#ff7a8a;min-height:24px;margin:8px 0 6px}
+dialog .dacts{display:flex;justify-content:flex-end;gap:8px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#111;font:700 16px "Barlow Condensed",sans-serif;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+[hidden]{display:none!important}
+a.chip{text-decoration:none}
+.addgrid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:40px;align-items:start;margin-top:8px}
+.pv{position:sticky;top:24px}
+#preview .card{width:100%}
+.f{display:grid;gap:8px;margin:0 0 22px;border:0;padding:0;min-inline-size:0}
+.f>label,.f>legend{font-weight:700;font-size:15px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;padding:0;margin-bottom:8px}
+.f>label{margin:0}
+.opt{text-transform:none;letter-spacing:0;font-weight:500}
+.in{width:100%;font:500 18px "Barlow Condensed",sans-serif;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 12px}
+select.in{border-radius:10px}
+.in.file{height:auto;padding:9px 12px}
+.in:focus-visible{outline:2px solid #7cc4ff;outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.rars{display:flex;flex-wrap:wrap;gap:8px}
+.rars input,.scenes input{position:absolute;opacity:0;width:1px;height:1px}
+.rars i{width:10px;height:10px;transform:rotate(45deg);background:var(--r)}
+.rars label:has(input:checked){background:var(--r);color:#111;border-color:var(--r)}
+.rars label:has(input:checked) i{background:#111}
+.rars label:has(input:focus-visible),.scenes label:has(input:focus-visible){outline:2px solid #7cc4ff;outline-offset:2px}
+.statset{display:grid;gap:10px}
+.statrow{display:grid;grid-template-columns:22px 64px minmax(0,1fr) 20px;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.statrow .ms{color:var(--c);font-size:20px}
+.statrow input{width:100%;accent-color:var(--c)}
+.statrow output{text-align:right}
+.scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px;max-height:280px;overflow:auto;padding:4px;margin:-4px}
+.scenes label{aspect-ratio:5/7;border-radius:8px;overflow:hidden;position:relative;cursor:pointer;box-shadow:0 0 0 1px var(--line)}
+.scenes label:has(input:checked){box-shadow:0 0 0 3px var(--ink)}
+.scenes svg{width:100%;height:100%;display:block}
+.formerr{color:#ff7a8a;min-height:24px;margin:0 0 8px}
+.formacts{display:flex;gap:10px;align-items:center}
+.locked{padding:24px 0;color:var(--mute);font-size:18px}
+@media (max-width:760px){.addgrid{grid-template-columns:1fr;gap:24px}.pv{position:static;order:-1;width:min(240px,70vw);margin:0 auto}}
+</style>
+</head>
+<body>
+<div class="wrap" id="deck">
+<header>
+<div><h1>Bucket list deck</h1><p class="count" id="count"></p></div>
+<div class="bar">
+<div class="bar" id="suits" role="group" aria-label="Filter by suit"></div>
+<label class="sr" for="sort" style="position:absolute;left:-9999px">Sort cards</label>
+<select id="sort"><option value="suit">By suit</option><option value="money">Cheapest first</option><option value="thrill">Most thrill</option><option value="rarity">Rarest first</option></select>
+<a class="chip" id="addBtn" href="#add" hidden></a>
+<button class="chip" id="lock" type="button"></button>
+</div>
+</header>
+<div class="legend" id="legend"></div>
+<div class="grid" id="grid"></div>
+<p class="hint" id="hint"></p>
+</div>
+<div class="wrap" id="addPage" hidden>
+<header><div><a class="chip" href="#" id="backBtn"></a><h1 style="margin-top:16px">New goal</h1><p class="count">It joins the deck for everyone with the link.</p></div></header>
+<div class="locked" id="addLocked" hidden><p>Unlock editing to add goals.</p><button class="chip on" type="button" id="addUnlock"></button></div>
+<div class="addgrid" id="addBody">
+<form id="goalForm" autocomplete="off">
+<div class="f"><label for="gName">Goal</label><input class="in" id="gName" maxlength="60" required placeholder="Run a marathon on every continent"></div>
+<div class="row2">
+<div class="f"><label for="gSuit">Suit</label><select class="in" id="gSuit"></select></div>
+<div class="f"><label for="gAge">Target age <span class="opt">(optional)</span></label><input class="in" id="gAge" type="number" min="1" max="120" inputmode="numeric" placeholder="30"></div>
+</div>
+<fieldset class="f"><legend>Rarity</legend><div class="rars" id="gRar"></div></fieldset>
+<fieldset class="f"><legend>Stats</legend><div class="statset" id="gStats"></div></fieldset>
+<div class="f"><label for="gNeeds">Needs <span class="opt">(what has to happen first)</span></label><input class="in" id="gNeeds" maxlength="140" placeholder="A half marathon first"></div>
+<fieldset class="f"><legend>Picture</legend><div class="scenes" id="gArt"></div>
+<div class="statrow" style="--c:#7cc4ff;margin-top:12px"><span class="ms" id="hueIc"></span><label for="gHue">Colour</label><input type="range" id="gHue" min="-180" max="180" step="10" value="0"><output id="gHueOut">0</output></div></fieldset>
+<div class="f"><label for="gPhoto">Your own photo <span class="opt">(optional, replaces the picture)</span></label><input class="in file" id="gPhoto" type="file" accept="image/*"></div>
+<p class="formerr" id="gErr" role="alert"></p>
+<div class="formacts"><button class="chip on" type="submit" id="gSave">Add to deck</button><a class="chip" href="#">Cancel</a></div>
+</form>
+<div class="pv"><div id="preview"></div><p class="hint" style="margin-top:12px">Preview. Tap the card to see the back.</p></div>
+</div>
+</div>
+<dialog id="unlock" aria-labelledby="unlockTitle"><form method="dialog" id="unlockForm">
+<h2 id="unlockTitle">Unlock editing</h2>
+<p>Enter your passcode to add goals, mark cards done and add photos.</p>
+<label for="key" style="position:absolute;left:-9999px">Passcode</label>
+<input type="password" id="key" autocomplete="current-password" required>
+<p class="err" id="keyErr" role="alert"></p>
+<div class="dacts"><button class="chip" id="cancelUnlock" type="button">Cancel</button><button class="chip on" value="ok" type="submit">Unlock</button></div>
+</form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const R={common:["Common","#9aa3b2"],rare:["Rare","#3fa2ff"],epic:["Epic","#b36bff"],legendary:["Legendary","#ffb020"],mythic:["Mythic","#ff4f7b"]};
+const ORDER=["mythic","legendary","epic","rare","common"];
+const SUITS={body:["Body","directions_run"],mountains:["Mountains","landscape"],adrenaline:["Adrenaline","paragliding"],places:["Places","public"],money:["Money","coins"],create:["Create","pen"],frontier:["Frontier","rocket"],impact:["Impact","volunteer_activism"],life:["Life","sun"],indiahikes:["Indiahikes","tent"],world:["World treks","explore"]};
+const STATS=[["Money","payments","#ffcf4a"],["Thrill","bolt","#ff7a45"],["Body","fitness_center","#4be3a1"],["Risk","warning","#ff4f6a"],["Impact","favorite","#b48cff"]];
+const PK={
+bmc:{sky:["#7fb3d5","#e8f4fb"],far:"#9fb7c9",rock:"#6d7f8f",shade:"#4f5f6d",snow:"#fff",fg:"#3a5a40"},
+six:{sky:["#d96c4a","#fbd3a3"],far:"#c79a8a",rock:"#7a5c5c",shade:"#573f40",snow:"#fff3ea",fg:"#2e1f22"},
+seven:{sky:["#0b1f3f","#3d6aa8"],far:"#4a6283",rock:"#3a4a63",shade:"#26324a",snow:"#dfe9f7",fg:"#0d1322"},
+eight:{sky:["#1a1030","#7a4aa0"],far:"#6a5585",rock:"#4a3d60",shade:"#33294a",snow:"#efe7ff",fg:"#140e20"},
+summits:{sky:["#0f3d3e","#7fd1c4"],far:"#5f9f99",rock:"#3d6664",shade:"#2a4847",snow:"#f0fffb",fg:"#0f2423",multi:1},
+rescue:{sky:["#141820","#3a4a68"],far:"#4c5a72",rock:"#38445a",shade:"#262f40",snow:"#dfe7f2",fg:"#0e1218"},
+adopt:{sky:["#e9a25a","#fbe1b8"],far:"#c99a72",rock:"#8a6a55",shade:"#6a4f3f",snow:"#fff",fg:"#5a7a3a",village:1}};
+const CARDS=[
+["abs","Visible abs","body","rare",[1,1,4,1,1],24,"A steady cut and a strong core","barbell",{hue:200}],
+["half","Half marathon","body","common",[1,2,3,1,1],24,"10k under an hour first","road",{hue:200}],
+["fullm","Marathon","body","rare",[1,2,4,2,1],25,"A half marathon first","road",{hue:120}],
+["marathon","Win a marathon","body","epic",[1,2,5,1,1],27,"Sub-3 first","road",{}],
+["hyrox","Hyrox","body","common",[1,2,4,1,1],24,"Your run and gym base","arena",{}],
+["ironman","Ironman","body","epic",[3,3,5,2,1],27,"Learn to swim, then a 70.3","tri",{}],
+["fit","Stay fit","body","common",[1,1,3,1,1],23,"Two lifts a week, every phase","barbell",{}],
+["half70","Ironman 70.3","body","rare",[2,3,4,2,1],25,"Swim lessons, then a sprint triathlon","tri",{hue:60}],
+["five","Sub-20 5k","body","common",[1,2,3,1,1],24,"Interval sessions twice a week","track",{}],
+["ultra","Ultramarathon","body","epic",[2,3,5,3,1],28,"A marathon first","pass",{hue:150,noboard:1}],
+["pullup","Muscle-up","body","common",[1,2,3,1,1],24,"10 strict pull-ups first","bar",{}],
+["strength","Bodyweight bench","body","common",[1,1,4,1,1],25,"A program and patience","barbell",{hue:150}],
+["swim","Open-water swim","body","rare",[1,3,3,3,1],25,"2 km in the pool first","tri",{hue:-40}],
+["khardung","Khardung La Challenge","body","epic",[2,3,5,3,1],27,"A marathon and altitude training","ladakh",{hue:20}],
+["everest","Everest","mountains","legendary",[5,4,5,4,1],30,"A Nepal 7,000 m and an 8,000 m peak, $35k–100k","peak",{sky:["#1b3c78","#9cc3ea"],far:"#7d9cc4",rock:"#53637f",shade:"#3a465c",snow:"#f4f7fb",fg:"#1c2333"}],
+["kanch","Kanchenjunga","mountains","legendary",[4,5,5,5,1],33,"Everest first","peak",{sky:["#43275e","#f3a07a"],far:"#a87c9a",rock:"#5a4a66",shade:"#3d3149",snow:"#fde8e0",fg:"#1f1726",multi:1}],
+["home","Mountain home","mountains","rare",[2,1,2,1,1],25,"Income that works remotely","peak",{sky:["#5aa5d8","#d6eef7"],far:"#8db7c9",rock:"#6c8a9a",shade:"#4f6977",snow:"#ffffff",fg:"#2f6b45",village:1}],
+["bmc","Mountaineering courses","mountains","common",[1,3,3,2,1],24,"A month off and a seat","peak",PK.bmc],
+["six","First 6,000 m","mountains","rare",[2,3,4,3,1],25,"Basic course done","peak",PK.six],
+["seven","Nepal 7,000 m","mountains","epic",[3,4,4,3,1],27,"A 6,000 m peak","peak",PK.seven],
+["eight","First 8,000 m","mountains","epic",[4,4,5,4,1],29,"A Nepal 7,000 m peak","peak",PK.eight],
+["kili","Kilimanjaro","mountains","common",[2,2,3,2,1],25,"A week and trekking legs","savanna",{}],
+["summits","Seven Summits","mountains","legendary",[5,4,5,4,1],36,"Everest plus six continents","peak",PK.summits],
+["leopard","Snow leopard","mountains","rare",[2,2,2,1,1],26,"A winter in Spiti","snowtrail",{}],
+["skydive","Skydive","adrenaline","common",[2,5,1,3,1],24,"One free weekend","sky",{}],
+["bungee","Bungee","adrenaline","common",[1,5,1,2,1],24,"A Rishikesh trip","gorge",{}],
+["longboard","Longboard the passes","adrenaline","rare",[1,4,3,3,1],24,"Slides and braking first","pass",{}],
+["scuba","Scuba","adrenaline","common",[2,3,2,2,1],24,"Open Water certificate","reef",{}],
+["deep","Deep sea lens","adrenaline","epic",[4,3,3,4,1],29,"Deep diving and a camera rig","abyss",{}],
+["alicence","Skydiving licence","adrenaline","rare",[3,5,2,3,1],26,"A tandem jump first","sky",{hue:300}],
+["paraglide","Solo paraglider","adrenaline","rare",[2,4,2,3,1],25,"A course at Bir Billing","glide",{}],
+["trackday","Track day","adrenaline","common",[2,4,1,3,1],25,"A bike and a good helmet","circuit",{}],
+["freedive","Free dive 20 m","adrenaline","rare",[1,4,2,3,1],26,"A freediving course","reef",{hue:30}],
+["whale","Whale sharks","adrenaline","rare",[3,3,2,2,1],26,"Open Water certificate","whale",{}],
+["ski","Black run, Gulmarg","adrenaline","rare",[2,4,3,3,1],26,"A ski season","ski",{}],
+["pilot","Pilot licence","adrenaline","epic",[4,4,1,3,1],30,"Ground school and flight hours","plane",{}],
+["bike","Ride India","places","epic",[3,4,3,3,1],26,"Income that runs without you","ladakh",{}],
+["surf","Surf Spain","places","rare",[3,3,3,2,1],27,"€2,849 a month of foreign income","wave",{}],
+["japan","Live in Japan","places","epic",[4,1,1,1,1],29,"A work or company visa","fuji",{}],
+["world","Every country","places","legendary",[5,3,2,3,2],33,"Three years of runway","globe",{}],
+["passport","Second passport","places","epic",[4,1,1,1,1],32,"Years of residence abroad","passport",{}],
+["states","Every Indian state","places","rare",[2,2,2,2,1],27,"The bike year","ladakh",{hue:100}],
+["continents","All 7 continents","places","epic",[4,2,2,2,1],32,"Antarctica is the hard one","globe",{hue:60}],
+["antarctica","Antarctica","places","epic",[4,3,2,2,1],32,"An expedition ship","ice",{}],
+["aurora","Northern lights","places","rare",[3,2,1,1,1],27,"A winter trip north","aurora",{}],
+["siberian","Trans-Siberian","places","rare",[3,2,1,2,1],30,"Visas and two weeks","train",{}],
+["patagonia","Patagonia road trip","places","rare",[3,3,2,2,1],28,"A month in Argentina","pass",{hue:170,noboard:1}],
+["silk","Silk Road overland","places","epic",[3,3,2,3,1],30,"Central Asian visas","desert",{}],
+["iceland","Iceland ring road","places","common",[3,2,1,1,1],27,"Two weeks and a car","pass",{hue:110,noboard:1}],
+["yacht","Cross an ocean","places","epic",[3,4,2,4,1],30,"Learn to sail, crew a delivery","boat",{}],
+["lang","Spanish and Japanese","places","rare",[1,1,1,1,1],27,"Practice every day","glyphs",{}],
+["cheque","First $5,000 cheque","money","common",[1,2,1,1,1],24,"One international client","cheque",{}],
+["retire","Retire","money","legendary",[5,1,1,1,2],35,"About 25× your yearly spend","sunset",{}],
+["client","First international client","money","common",[1,2,1,1,1],23,"Outreach every week","city",{}],
+["tenk","A $10k month","money","rare",[1,2,1,2,1],25,"Retainers or a product","bars",{}],
+["hundredk","$100k a year","money","epic",[2,2,1,2,2],27,"Your own product","bars",{hue:150}],
+["thousand","1,000 customers","money","epic",[2,2,1,2,3],28,"A product people pay for","dots",{n:1000}],
+["team","A 10-person team","money","rare",[3,1,1,2,3],27,"Revenue to pay them","dots",{n:10,hue:200}],
+["exit","Sell a company","money","legendary",[3,3,1,3,2],33,"A company worth buying","city",{hue:40}],
+["million","$1M net worth","money","legendary",[5,1,1,1,1],33,"A decade of saving and investing","coins",{}],
+["angel","Angel investor","money","epic",[4,2,1,3,4],33,"Money you can afford to lose","sprout",{hue:160}],
+["astro","Astrophotography","create","rare",[3,2,1,1,1],25,"A tracking mount and dark skies","telescope",{}],
+["photobook","Photography book","create","epic",[3,1,1,1,2],30,"Years of good photos","camera",{hue:30}],
+["novel","Sci-fi novel","create","epic",[1,1,1,1,2],30,"Write every day","book",{}],
+["series","A Dune-scale series","create","legendary",[1,1,1,1,3],40,"A published novel first","dune",{}],
+["story","Magazine short story","create","rare",[1,1,1,1,1],25,"Ten drafts, ten rejections","book",{hue:200}],
+["daily","Write 100 days","create","common",[1,1,1,1,1],23,"One page a day","book",{hue:300}],
+["exhibit","Photo exhibition","create","epic",[3,1,1,1,2],31,"A body of work","gallery",{}],
+["mag","Photo in a magazine","create","rare",[1,1,1,1,1],28,"Pitch editors","camera",{}],
+["doc","Bike-year documentary","create","rare",[2,2,1,1,2],27,"Film the ride","camera",{hue:200}],
+["channel","100k subscribers","create","epic",[2,1,1,1,2],29,"Post weekly for years","camera",{hue:330}],
+["oss","10k GitHub stars","create","rare",[1,1,1,1,4],26,"A tool developers need","net",{hue:90}],
+["game","A game in your universe","create","epic",[2,1,1,1,1],33,"The novel's world built","pixel",{}],
+["space","Off-world","frontier","mythic",[5,5,3,5,1],40,"A seat that doesn't exist yet","moon",{}],
+["asteroid","Mine an asteroid","frontier","mythic",[5,4,2,5,3],45,"A space company that works","asteroid",{}],
+["moonbase","Build a moonbase","frontier","mythic",[5,4,2,5,4],50,"Regular rides to the Moon","moonbase",{}],
+["launch","Watch a launch","frontier","common",[1,3,1,1,1],24,"A trip to Sriharikota","rocket",{}],
+["eclipse","Total solar eclipse","frontier","rare",[3,2,1,1,1],27,"Travel to the path","eclipse",{}],
+["observ","Backyard observatory","frontier","epic",[4,1,1,1,1],35,"Land under dark skies","telescope",{hue:40}],
+["zerog","Zero-g flight","frontier","epic",[4,4,1,2,1],32,"A parabolic flight seat","plane",{hue:250}],
+["suborb","Go to space","frontier","legendary",[5,5,2,4,1],40,"Tickets on sale again","rocket",{hue:200}],
+["spaceco","Space-tech company","frontier","legendary",[5,3,1,4,3],35,"A team and a launch slot","rocket",{hue:300}],
+["fund","The fund","impact","epic",[4,1,1,1,5],24,"2–5% of profit, every year","sprout",{}],
+["tech","Tech that helps","impact","rare",[2,1,1,1,4],23,"A product people use daily","net",{}],
+["cafe","Cafe and school","impact","epic",[4,1,1,1,4],45,"Retired first","cafe",{}],
+["hospital","Hospitals and telemedicine","impact","legendary",[5,1,1,2,5],40,"Health-tech that works","hospital",{}],
+["scholar","100 scholarships","impact","epic",[4,1,1,1,5],35,"The fund running","book",{hue:260}],
+["teach","Teach 1,000 to code","impact","rare",[1,1,1,1,4],27,"Free weekend classes","net",{hue:200}],
+["mentor","Mentor 10 founders","impact","rare",[1,1,1,1,4],30,"Your own wins first","dots",{n:10,hue:120}],
+["trees","10,000 trees","impact","rare",[3,1,2,1,4],30,"A planting partner","forest",{}],
+["blood","Donate blood 25×","impact","common",[1,1,1,1,4],23,"Every three months","hospital",{drop:1}],
+["rescue","Mountain rescue","impact","rare",[2,3,4,3,4],27,"Mountaineering courses","peak",PK.rescue],
+["village","Adopt a village","impact","epic",[4,1,2,1,5],35,"The fund running","peak",PK.adopt],
+["tithe","Give 10%","impact","legendary",[5,1,1,1,5],30,"Every year, for life","coins",{hue:100}],
+["vipassana","Silent retreat","life","common",[1,1,1,1,1],25,"Ten free days","meditate",{}],
+["read","100 sci-fi classics","life","rare",[1,1,1,1,1],30,"Two a month","book",{hue:120}],
+["cabin","Mountain cabin","life","legendary",[5,1,2,1,1],38,"Land and savings","cabin",{}],
+["posture","Fix your posture","life","common",[1,1,2,1,1],24,"Daily mobility work","meditate",{hue:160}],
+["journal","Journal 10 years","life","epic",[1,1,1,1,1],33,"One line a day","book",{hue:40}],
+["talk","Big-stage talk","life","rare",[1,4,1,1,2],30,"Something worth saying","stage",{}]
+].map(a=>({id:a[0],name:a[1],suit:a[2],rar:a[3],s:a[4],age:a[5],req:a[6],scene:a[7],o:a[8]}));
+const hs=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))%2147483647,7);
+const RARD=["common","common","rare","epic","legendary"];
+const T=(id,name,suit,d,req,k,money,age)=>({id:"t-"+id,name,suit,rar:RARD[d-1],s:[money||1,[1,2,2,3,4][d-1],[2,3,4,4,5][d-1],[1,1,2,3,3][d-1],1],age:age||[24,24,25,26,28][d-1],req,scene:"trek",o:{k,seed:hs(id)}});
+const IH="indiahikes",WT="world";
+CARDS.push(...[
+T("benog","Benog Tibba",IH,1,"Uttarakhand · 2 days","forest"),
+T("dayara","Dayara Bugyal",IH,1,"Uttarakhand · 6 days · 11,830 ft","meadow"),
+T("deoriatal","Deoriatal Chandrashila",IH,2,"Uttarakhand · 6 days · 12,083 ft","lake"),
+T("kedarkantha","Kedarkantha",IH,1,"Uttarakhand · 6 days · 12,500 ft","snow"),
+T("alibedni","Ali Bedni Bugyal",IH,2,"Uttarakhand · 6 days · 12,550 ft","meadow"),
+T("brahmatal","Brahmatal",IH,1,"Uttarakhand · 6 days · 12,250 ft","lake"),
+T("chirbatiya","Chirbatiya",IH,2,"Uttarakhand · a weekend","forest"),
+T("harkidun","Har Ki Dun",IH,2,"Uttarakhand · 7 days · 11,600 ft","snow"),
+T("kuari","Kuari Pass",IH,2,"Uttarakhand · 6 days · 12,516 ft","snow"),
+T("nagtibba","Nag Tibba",IH,2,"Uttarakhand · 2 days · 9,915 ft","forest"),
+T("phulara","Phulara Ridge",IH,2,"Uttarakhand · 6 days · 12,345 ft","meadow"),
+T("ranthan","Ranthan Kharak",IH,2,"Uttarakhand · 7 days · 12,887 ft","snow"),
+T("surya","Surya Top",IH,2,"Uttarakhand · 7 days · 12,900 ft","snow"),
+T("vof","Valley of Flowers",IH,2,"Uttarakhand · 6 days · 14,107 ft","meadow"),
+T("gaumukh","Gaumukh Tapovan",IH,3,"Uttarakhand · moderate to difficult","glacier"),
+T("bali","Bali Pass",IH,4,"Uttarakhand · 8 days · 16,207 ft","snow"),
+T("kedartal","Kedartal",IH,4,"Uttarakhand · 7 days · 16,000 ft","lake"),
+T("pangarchulla","Pangarchulla Peak",IH,4,"Uttarakhand · 7 days · 15,069 ft","snow"),
+T("aancha","Aancha Top",IH,1,"Uttarakhand · 6 days · 12,500 ft","snow"),
+T("beaskund","Beas Kund",IH,2,"Himachal · 4 days · 12,772 ft","glacier"),
+T("bhrigu","Bhrigu Lake",IH,2,"Himachal · 4 days · 14,009 ft","lake"),
+T("chandrakhani","Chandrakhani Pass",IH,2,"Himachal · 5 days · 12,185 ft","meadow"),
+T("hampta","Hampta Pass",IH,2,"Himachal · 6 days · 14,065 ft","arid"),
+T("buran","Buran Ghati",IH,3,"Himachal · moderate to difficult","snow"),
+T("miyar","Miyar Valley",IH,3,"Himachal · 7 days · 13,202 ft","glacier"),
+T("pinbhaba","Pin Bhaba Pass",IH,4,"Himachal · 9 days · 16,105 ft","arid"),
+T("rupin","Rupin Pass",IH,4,"Himachal · difficult","snow"),
+T("kanamo","Kanamo Peak",IH,4,"Spiti · 7 days · 19,553 ft","arid"),
+T("kaisdhar","Manali Kaisdhar",IH,1,"Himachal · 4 days","forest"),
+T("chandrabhaga","Chandrabhaga Glacier",IH,3,"Himachal · moderate to difficult","glacier"),
+T("brammah","Brammah Valley",IH,2,"Jammu and Kashmir · moderate","meadow"),
+T("tarsar","Tarsar Marsar",IH,2,"Kashmir · moderate","lake"),
+T("bodpathri","Bodpathri Meadows",IH,3,"Kashmir · moderate to difficult","meadow"),
+T("gurez","Gurez Valley",IH,3,"Kashmir · moderate to difficult","forest"),
+T("kgl","Kashmir Great Lakes",IH,3,"Kashmir · moderate to difficult","lake"),
+T("nafran","Nafran Valley",IH,3,"Kashmir · moderate to difficult","meadow"),
+T("pirpanjal","Pir Panjal Lakes",IH,3,"Jammu and Kashmir · moderate to difficult","lake"),
+T("tulian","Tulian Lake",IH,3,"Kashmir · moderate to difficult","lake"),
+T("warwan","Warwan Valley",IH,4,"Kashmir · difficult","glacier"),
+T("sandakphu","Sandakphu Phalut",IH,2,"West Bengal · 7 days · 11,930 ft","snow"),
+T("goechala","Goechala",IH,4,"Sikkim · 10 days · 15,100 ft","snow"),
+T("channarayana","Channarayana Durga",IH,1,"Karnataka","jungle"),
+T("minchukallu","Minchukallu Betta",IH,1,"Karnataka","jungle"),
+T("chhattisgarh","Chhattisgarh Jungle",IH,2,"Chhattisgarh · moderate","jungle"),
+T("nelji","Coorg Nelji Hill",IH,1,"Karnataka · 2 days","jungle"),
+T("pench","Pench Tiger Trail",IH,2,"Madhya Pradesh","jungle"),
+T("ebc","Everest Base Camp",IH,4,"Nepal · 13 days · 18,200 ft","snow",3,26),
+T("khopra","Khopra Ridge",IH,3,"Nepal · moderate to difficult","snow",2,26),
+T("rinjani","Mount Rinjani",IH,4,"Lombok, Indonesia · 5 days · 12,224 ft","volcano",2,26),
+T("annapurna","Annapurna Circuit",WT,3,"Nepal · over Thorong La, 5,416 m","snow",2,26),
+T("abc","Annapurna Base Camp",WT,2,"Nepal","snow",2,25),
+T("manaslu","Manaslu Circuit",WT,3,"Nepal · over Larkya La","snow",2,26),
+T("snowman","Snowman Trek",WT,5,"Bhutan · one of the hardest treks anywhere","snow",5,30),
+T("druk","Druk Path",WT,2,"Bhutan · Paro to Thimphu","forest",3,27),
+T("k2bc","K2 Base Camp",WT,4,"Pakistan · Baltoro Glacier; hard on an Indian passport","glacier",4,32),
+T("fuji","Mount Fuji",WT,2,"Japan · 3,776 m","volcano",2,29),
+T("kumano","Kumano Kodo",WT,2,"Japan · old pilgrimage trails","forest",2,29),
+T("kinabalu","Mount Kinabalu",WT,3,"Borneo · 4,095 m","jungle",2,26),
+T("tmb","Tour du Mont Blanc",WT,3,"France, Italy, Switzerland · about 170 km","meadow",4,28),
+T("haute","Haute Route",WT,4,"Chamonix to Zermatt","glacier",4,30),
+T("altavia","Alta Via 1",WT,3,"Dolomites, Italy","arid",4,28),
+T("gr20","GR20",WT,4,"Corsica · Europe's toughest marked trail","coast",4,29),
+T("camino","Camino de Santiago",WT,3,"Spain · about 800 km","meadow",3,28),
+T("whw","West Highland Way",WT,2,"Scotland · about 150 km","meadow",3,28),
+T("laugavegur","Laugavegur",WT,3,"Iceland · volcanic highlands","arid",4,28),
+T("kungsleden","Kungsleden",WT,3,"Swedish Lapland","lake",4,30),
+T("torres","Torres del Paine O",WT,3,"Patagonia, Chile","lake",4,29),
+T("fitzroy","Fitz Roy trek",WT,2,"Patagonia, Argentina","lake",3,29),
+T("inca","Inca Trail",WT,3,"Peru · 4 days to Machu Picchu","jungle",3,28),
+T("salkantay","Salkantay",WT,3,"Peru · a 4,600 m pass","snow",3,28),
+T("huayhuash","Huayhuash Circuit",WT,4,"Peru · Cordillera Huayhuash","snow",3,30),
+T("ciudad","Ciudad Perdida",WT,3,"Colombia · jungle to a lost city","jungle",3,28),
+T("jmt","John Muir Trail",WT,4,"California · about 340 km","lake",4,30),
+T("pct","Pacific Crest Trail",WT,5,"USA · about 4,265 km, months long","forest",4,32),
+T("at","Appalachian Trail",WT,5,"USA · about 3,500 km, months long","forest",4,32),
+T("r2r","Grand Canyon Rim to Rim",WT,3,"Arizona","arid",3,30),
+T("milford","Milford Track",WT,2,"New Zealand","coast",4,30),
+T("overland","Overland Track",WT,3,"Tasmania","lake",4,30),
+T("simien","Simien Mountains",WT,3,"Ethiopia","arid",3,30),
+T("drakensberg","Drakensberg Traverse",WT,4,"South Africa","meadow",3,30),
+T("tongariro","Tongariro Crossing",WT,2,"New Zealand · a volcanic day hike","volcano",3,30)
+]);
+
+const IC={
+tent:'<path d="M12 3 1.5 21h21z"/><path d="M12 10 8 21h8z" fill="#111" opacity=".45"/>',
+explore:'<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5z"/>',
+coins:'<ellipse cx="9" cy="7" rx="6" ry="2.5"/><path d="M3 7v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7c0 1.4-2.7 2.5-6 2.5S3 8.4 3 7z" opacity=".7"/><ellipse cx="15" cy="15" rx="6" ry="2.5"/><path d="M9 15v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4c0 1.4-2.7 2.5-6 2.5S9 16.4 9 15z" opacity=".7"/>',
+pen:'<path d="M15 3 21 9 10 20H4v-6z"/>',
+rocket:'<path d="M12 2c3.5 2.5 5 6.5 4.5 11h-9C7 8.5 8.5 4.5 12 2z"/><path d="M7.5 13 4 17l3.5.5zM16.5 13 20 17l-3.5.5z"/><path d="M10 15.5h4l-.8 4h-2.4z" opacity=".7"/>',
+sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+payments:'<rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6"/>',
+bolt:'<path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.5z"/>',
+fitness_center:'<rect x="1.5" y="9" width="3" height="6" rx="1"/><rect x="4.5" y="6.5" width="3.5" height="11" rx="1"/><rect x="16" y="6.5" width="3.5" height="11" rx="1"/><rect x="19.5" y="9" width="3" height="6" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/>',
+warning:'<path d="M12 2.5 1.5 21h21z"/><rect x="11" y="9" width="2" height="6.5" fill="#111"/><rect x="11" y="17" width="2" height="2" fill="#111"/>',
+favorite:'<path d="M12 21s-8-5-10-10.2C.7 7.2 3.2 3.5 7 3.5c2.2 0 3.8 1.2 5 3 1.2-1.8 2.8-3 5-3 3.8 0 6.3 3.7 5 7.3C20 16 12 21 12 21z"/>',
+landscape:'<path d="M1.5 20 8.5 8l4 6.5 3-4.5 7 10z"/>',
+directions_run:'<circle cx="12" cy="13.5" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="10" y="1.5" width="4" height="2.5" rx="1"/><path d="M12 13.5V8.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+paragliding:'<path d="M2 11a10 8 0 0 1 20 0z"/><path d="M2.5 11 12 19.5 21.5 11M8 11l4 8.5 4-8.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="20.5" r="1.8"/>',
+public:'<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="12" cy="12" rx="4" ry="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 12h19" stroke="currentColor" stroke-width="1.6"/>',
+volunteer_activism:'<path d="M12 22v-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13C12 8 8.5 5 3 5c0 5 3.5 8 9 8zM12 11c0-4.5 3-7.5 9-7.5 0 4.5-3 7.5-9 7.5z"/>',
+style:'<rect x="3" y="4" width="11" height="16" rx="2" transform="rotate(-10 8.5 12)" opacity=".55"/><rect x="9" y="3" width="11" height="16" rx="2"/>',
+add:'<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+arrow_back:'<path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+delete:'<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>',
+palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.5-2.1-.5-1.2.3-2.4 1.6-2.4H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/>',
+lock:'<rect x="4.5" y="10.5" width="15" height="11" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+lock_open:'<rect x="4.5" y="10.5" width="15" height="11" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.7-1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+check_circle:'<circle cx="12" cy="12" r="10"/><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="#7dffb0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+radio_button_unchecked:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+add_photo_alternate:'<rect x="2.5" y="4.5" width="15" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m5 17 4-5 3 3.5 2-2.5 2.5 4z"/><path d="M20 2v6M17 5h6" stroke="currentColor" stroke-width="2"/>',
+undo:'<path d="M9 5 3.5 10 9 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 10h9.5a6 6 0 0 1 0 12H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'};
+const I=n=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[n]||""}</svg>`;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rnd=seed=>{let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647};
+const sky=(u,a,b)=>`<defs><linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="250" height="350" fill="url(#${u}s)"/>`;
+const stars=(seed,n,h,op)=>{const r=rnd(seed);let o="";for(let i=0;i<n;i++)o+=`<circle cx="${(r()*250).toFixed(1)}" cy="${(r()*h).toFixed(1)}" r="${(r()*1.2+.3).toFixed(2)}" fill="#fff" opacity="${(op*(.4+r()*.6)).toFixed(2)}"/>`;return o};
+const person=(x,y,c)=>`<g fill="${c}"><circle cx="${x}" cy="${y}" r="3.2"/><rect x="${x-2}" y="${y+3}" width="4" height="9" rx="2"/></g>`;
+const S={
+peak(u,o){let g=sky(u,o.sky[0],o.sky[1]);
+g+=`<polygon points="0,235 40,175 78,205 118,160 168,200 210,165 250,195 250,350 0,350" fill="${o.far}" opacity=".7"/>`;
+if(o.multi)g+=`<polygon points="-20,300 45,120 115,300" fill="${o.rock}"/><polygon points="45,120 115,300 70,300" fill="${o.shade}"/><polygon points="45,120 30,160 42,152 52,166 60,150" fill="${o.snow}"/><polygon points="140,300 205,115 275,300" fill="${o.rock}"/><polygon points="205,115 275,300 225,300" fill="${o.shade}"/><polygon points="205,115 190,155 202,148 212,160 222,146" fill="${o.snow}"/>`;
+const t=o.village?110:70;
+g+=`<polygon points="15,310 125,${t} 240,310" fill="${o.rock}"/><polygon points="125,${t} 240,310 150,310 138,${t+120}" fill="${o.shade}"/><polygon points="125,${t} 94,${t+66} 110,${t+58} 121,${t+76} 133,${t+56} 146,${t+70} 158,${t+64}" fill="${o.snow}"/><polygon points="125,${t} 158,${t+64} 146,${t+70} 136,${t+40}" fill="#000" opacity=".12"/>`;
+if(o.village){g+=`<path d="M0,250 Q70,215 140,245 T250,235 V350 H0Z" fill="#4c8f5a"/><path d="M0,285 Q90,255 170,282 T250,270 V350 H0Z" fill="${o.fg}"/>`;
+[[48,262],[78,272],[160,258],[192,266]].forEach(([x,y],i)=>{g+=`<rect x="${x}" y="${y}" width="22" height="16" fill="${i%2?"#f1e3c6":"#e8d3b0"}"/><polygon points="${x-3},${y} ${x+11},${y-11} ${x+25},${y}" fill="#8b3a2b"/><rect x="${x+8}" y="${y+7}" width="6" height="9" fill="#5a3a2a"/>`});}
+else g+=`<polygon points="0,295 55,262 105,288 165,255 250,282 250,350 0,350" fill="${o.fg}"/>`;
+return g},
+tri(u){let g=sky(u,"#2a1f4d","#ff9a62")+`<circle cx="125" cy="205" r="44" fill="#ffd27a"/>`;
+g+=`<defs><linearGradient id="${u}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b6fa0"/><stop offset="1" stop-color="#0e2440"/></linearGradient></defs><rect y="205" width="250" height="145" fill="url(#${u}w)"/>`;
+for(let i=0;i<7;i++)g+=`<rect x="${110-i*4}" y="${214+i*12}" width="${30+i*8}" height="3" rx="1.5" fill="#ffd27a" opacity="${.7-i*.08}"/>`;
+g+=`<path d="M-10,300 Q125,250 260,300" stroke="#fff" stroke-width="2" stroke-dasharray="3 7" fill="none" opacity=".7"/>`;
+[[40,292],[125,272],[210,292]].forEach(([x,y])=>g+=`<circle cx="${x}" cy="${y}" r="7" fill="#ff6a2b"/><circle cx="${x-2}" cy="${y-2}" r="2.5" fill="#ffd0b5"/>`);
+return g+`<path d="M0,330 Q60,318 125,330 T250,326 V350 H0Z" fill="#081628"/>`},
+arena(u){let g=`<rect width="250" height="350" fill="#101217"/><polygon points="0,200 250,200 250,350 0,350" fill="#1c1f27"/>`;
+[40,125,210].forEach(x=>g+=`<polygon points="${x-6},0 ${x+6},0 ${x+55},350 ${x-55},350" fill="#ffd34d" opacity=".07"/>`);
+for(let i=0;i<5;i++)g+=`<line x1="${125-i*30}" y1="200" x2="${125-i*95}" y2="350" stroke="#ffd34d" stroke-width="1.5" opacity=".35"/><line x1="${125+i*30}" y1="200" x2="${125+i*95}" y2="350" stroke="#ffd34d" stroke-width="1.5" opacity=".35"/>`;
+g+=`<g><rect x="88" y="228" width="74" height="22" rx="3" fill="#2b2f3a"/><polygon points="80,250 170,250 160,262 90,262" fill="#3a3f4d"/><rect x="96" y="206" width="6" height="26" fill="#ffd34d"/><rect x="148" y="206" width="6" height="26" fill="#ffd34d"/><rect x="96" y="204" width="58" height="6" rx="3" fill="#ffd34d"/></g>`;
+return g+`<rect y="0" width="250" height="40" fill="#0a0b0f"/>`+[30,80,125,170,220].map(x=>`<circle cx="${x}" cy="30" r="5" fill="#fff3c2"/>`).join("")},
+road(u){let g=sky(u,"#1d2b53","#ff8a5c")+`<circle cx="125" cy="196" r="26" fill="#ffd9a0"/>`;
+const r=rnd(5);for(let x=0;x<250;x+=14){const h=30+r()*70;g+=`<rect x="${x}" y="${200-h}" width="13" height="${h}" fill="#14182a" opacity=".85"/>`}
+g+=`<rect y="200" width="250" height="150" fill="#262a33"/><polygon points="105,200 145,200 250,350 0,350" fill="#3a3f4a"/>`;
+for(let i=0;i<5;i++){const y=210+i*28,w=2+i*1.6;g+=`<rect x="${125-w/2}" y="${y}" width="${w}" height="${10+i*4}" fill="#f3f1ec"/>`}
+return g+`<rect x="70" y="150" width="5" height="62" fill="#f3f1ec"/><rect x="175" y="150" width="5" height="62" fill="#f3f1ec"/><rect x="66" y="146" width="118" height="16" fill="#ff3b5c"/><rect x="66" y="146" width="118" height="16" fill="none" stroke="#fff" stroke-width="1"/>`+person(125,240,"#0c0d11")},
+barbell(u){let g=sky(u,"#3a1d12","#d4592c")+`<circle cx="125" cy="130" r="80" fill="#ff8a4c" opacity=".35"/><ellipse cx="125" cy="270" rx="120" ry="12" fill="#000" opacity=".35"/>`;
+g+=`<rect x="10" y="196" width="230" height="9" rx="4" fill="#cfd3da"/>`;
+[[28,18,96],[48,14,80],[64,10,62]].forEach(([x,w,h])=>{g+=`<rect x="${x}" y="${200-h/2}" width="${w}" height="${h}" rx="3" fill="#15161b"/><rect x="${250-x-w}" y="${200-h/2}" width="${w}" height="${h}" rx="3" fill="#15161b"/>`});
+return g+`<rect y="270" width="250" height="80" fill="#1d0f0a"/>`},
+sky(u){let g=sky(u,"#2f7fd6","#bfe4ff");const r=rnd(11);
+for(let i=0;i<5;i++){const x=r()*250,y=60+r()*200;g+=`<g fill="#fff" opacity=".85"><ellipse cx="${x}" cy="${y}" rx="${30+r()*20}" ry="10"/><ellipse cx="${x+18}" cy="${y-8}" rx="18" ry="11"/></g>`}
+g+=`<path d="M-20,350 Q125,280 270,350Z" fill="#5f9b4c"/><path d="M40,350 Q125,300 210,350Z" fill="#87b85a"/>`;
+const c=["#ff4f6a","#ffd34d","#ff4f6a","#ffd34d","#ff4f6a"];for(let i=0;i<5;i++){const a=60+i*26;g+=`<path d="M${a},118 Q${a+13},${i==0||i==4?96:84} ${a+26},118Z" fill="${c[i]}"/>`}
+g+=`<path d="M60,118 Q125,70 190,118" fill="none" stroke="#0003"/>`;[60,95,125,155,190].forEach(x=>g+=`<line x1="${x}" y1="118" x2="125" y2="182" stroke="#1d2b53" stroke-width=".8"/>`);
+return g+person(125,182,"#1d2b53")},
+gorge(u){let g=sky(u,"#7cc7e8","#e8f6fb")+`<polygon points="0,30 70,40 92,350 0,350" fill="#6b4f3a"/><polygon points="70,40 92,350 60,350 52,120" fill="#4d382a"/><polygon points="250,30 180,40 158,350 250,350" fill="#7a5a42"/><polygon points="180,40 158,350 190,350 196,140" fill="#5a4231"/>`;
+g+=`<path d="M78,330 Q125,320 172,330 V350 H78Z" fill="#2f8fa8"/><path d="M85,336 Q105,332 125,337 T165,336" stroke="#bfefff" fill="none"/>`;
+g+=`<rect x="60" y="36" width="130" height="6" fill="#3b2b20"/><path d="M125,42 C120,120 132,170 125,232" stroke="#ffd34d" stroke-width="2" fill="none"/>`;
+return g+`<g transform="rotate(180 125 240)">${person(125,236,"#1b1b1f")}</g>`},
+pass(u,o){let g=sky(u,"#ffb36b","#ffe3b8")+`<polygon points="0,170 60,90 110,150 170,70 250,160 250,350 0,350" fill="#7f8fa3"/><polygon points="0,220 80,150 150,210 250,140 250,350 0,350" fill="#3f7a5a"/><path d="M0,250 Q120,200 250,240 V350 H0Z" fill="#2d5e44"/>`;
+g+=`<path d="M60,350 C70,300 200,300 190,255 S70,215 95,180 S190,160 175,140" stroke="#2c2f36" stroke-width="22" fill="none" stroke-linecap="round"/><path d="M60,350 C70,300 200,300 190,255 S70,215 95,180 S190,160 175,140" stroke="#f3f1ec" stroke-width="1.6" stroke-dasharray="6 6" fill="none"/>`;
+if(o&&o.noboard)return g;return g+`<g transform="translate(150 266) rotate(-18)"><rect x="-14" y="0" width="28" height="5" rx="2.5" fill="#ff4f6a"/><circle cx="-8" cy="7" r="2" fill="#111"/><circle cx="8" cy="7" r="2" fill="#111"/>${person(0,-14,"#111")}</g>`},
+reef(u){let g=sky(u,"#22c1d6","#063a5c");
+for(let i=0;i<4;i++)g+=`<polygon points="${30+i*55},0 ${60+i*55},0 ${10+i*70},350 ${-20+i*70},350" fill="#fff" opacity=".07"/>`;
+const r=rnd(3);for(let i=0;i<14;i++)g+=`<circle cx="${r()*250}" cy="${r()*300}" r="${1+r()*3}" fill="none" stroke="#dff" opacity=".6"/>`;
+[["#ff8a5c",50,190],["#ffd34d",150,160],["#ff8a5c",200,210]].forEach(([c,x,y])=>g+=`<g fill="${c}"><ellipse cx="${x}" cy="${y}" rx="11" ry="6"/><polygon points="${x+9},${y} ${x+18},${y-6} ${x+18},${y+6}"/></g>`);
+g+=`<path d="M0,300 Q30,260 50,300 Q70,250 95,300 Q120,270 150,300 Q180,240 210,300 Q230,275 250,300 V350 H0Z" fill="#ff6f91"/><path d="M0,325 Q60,300 125,325 T250,320 V350 H0Z" fill="#e3c99a"/>`;
+return g+`<g transform="translate(118 108) rotate(15)"><ellipse cx="0" cy="0" rx="22" ry="7" fill="#11161f"/><circle cx="-24" cy="-1" r="5" fill="#11161f"/><rect x="-10" y="-11" width="16" height="6" rx="3" fill="#ffd34d"/><polygon points="20,-2 34,-9 34,7" fill="#11161f"/></g>`},
+abyss(u){let g=sky(u,"#03263a","#000308")+`<polygon points="-10,60 40,40 250,250 250,330" fill="#9fe8ff" opacity=".1"/>`+stars(9,40,350,.5).replace(/#fff/g,"#7df9ff");
+g+=`<g transform="translate(150 150)"><path d="M-30,0 Q0,-44 30,0 Q0,-8 -30,0Z" fill="#ff7ad9" opacity=".85"/>`;
+for(let i=0;i<5;i++){const x=-22+i*11;g+=`<path d="M${x},-2 q6,20 0,40 q-6,20 0,40" stroke="#ff7ad9" stroke-width="1.4" fill="none" opacity=".7"/>`}
+return g+`</g><g transform="translate(40 58) rotate(28)"><rect x="-14" y="-6" width="28" height="12" rx="3" fill="#20262f"/><circle cx="16" cy="0" r="7" fill="#9fe8ff"/></g>`},
+ladakh(u){let g=sky(u,"#0f4fb8","#7ec2ff")+`<polygon points="0,200 50,120 95,170 150,100 205,160 250,120 250,350 0,350" fill="#c88a4d"/><polygon points="150,100 205,160 170,180" fill="#a56a37"/><polygon points="0,240 70,180 130,230 200,175 250,215 250,350 0,350" fill="#9c6a3c"/><rect y="250" width="250" height="100" fill="#d9b27a"/>`;
+g+=`<polygon points="118,250 132,250 200,350 50,350" fill="#3a3a40"/><path d="M125,256 V350" stroke="#ffd34d" stroke-width="2" stroke-dasharray="8 8"/>`;
+const c=["#2f6bff","#fff","#ff3b3b","#2fbf5f","#ffd34d"];let f=`<path d="M0,40 Q125,110 250,40" stroke="#222" fill="none"/>`;
+for(let i=0;i<12;i++){const x=10+i*20,y=40+70*(1-Math.pow((x-125)/125,2))*.5;f+=`<rect x="${x}" y="${y}" width="12" height="15" fill="${c[i%5]}" transform="rotate(4 ${x} ${y})"/>`}
+return g+f+`<g transform="translate(125 300)"><circle cx="-14" cy="14" r="9" fill="none" stroke="#111" stroke-width="3"/><circle cx="14" cy="14" r="9" fill="none" stroke="#111" stroke-width="3"/><path d="M-14,14 L-2,2 L12,2 L14,14" stroke="#111" stroke-width="3" fill="none"/>${person(0,-12,"#111")}</g>`},
+wave(u){let g=sky(u,"#ff9e6b","#ffe7c4")+`<circle cx="190" cy="80" r="30" fill="#fff4d6"/>`;
+g+=`<path d="M0,170 C60,120 130,110 170,150 C200,180 160,220 120,200 C150,230 210,220 250,190 V350 H0Z" fill="#0f7c8f"/><path d="M0,170 C60,120 130,110 170,150 C200,180 160,220 120,200" stroke="#e9fffb" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+g+=`<path d="M0,240 Q125,220 250,250 V350 H0Z" fill="#0a5d6d"/><path d="M0,300 Q125,285 250,305 V350 H0Z" fill="#f1d8a6"/>`;
+return g+`<g transform="translate(70 214) rotate(-20)"><ellipse cx="0" cy="0" rx="24" ry="4" fill="#ff4f6a"/>${person(0,-17,"#0c0d11")}</g>`},
+fuji(u){let g=sky(u,"#ffe6da","#fff8f0")+`<circle cx="125" cy="120" r="56" fill="#e8343a"/>`;
+g+=`<polygon points="-10,260 105,150 145,150 260,260" fill="#3c5a8f"/><polygon points="105,150 145,150 170,174 150,170 135,184 118,170 98,178 82,172" fill="#fff"/><rect y="250" width="250" height="100" fill="#6f8f6a"/>`;
+const r=rnd(21);for(let i=0;i<18;i++)g+=`<circle cx="${r()*250}" cy="${r()*240}" r="${1.5+r()*2}" fill="#ffb7c9" opacity=".8"/>`;
+return g+`<g fill="#c4161c"><rect x="44" y="200" width="12" height="150"/><rect x="194" y="200" width="12" height="150"/><path d="M20,190 Q125,175 230,190 V204 Q125,190 20,204Z"/><rect x="34" y="222" width="182" height="9"/></g><rect x="20" y="186" width="210" height="6" fill="#111"/>`},
+globe(u){let g=`<rect width="250" height="350" fill="#070b1c"/>`+stars(4,70,350,.8);
+g+=`<defs><radialGradient id="${u}g" cx=".35" cy=".35"><stop offset="0" stop-color="#4fb5ff"/><stop offset="1" stop-color="#0b3c8f"/></radialGradient></defs><circle cx="125" cy="180" r="88" fill="url(#${u}g)"/>`;
+g+=`<path d="M70,130 q20,-20 45,-5 q10,25 -15,30 q-25,5 -30,-25Z M140,170 q30,-10 40,15 q-5,35 -30,40 q-20,-20 -10,-55Z M80,200 q20,0 25,20 q-10,20 -25,10Z" fill="#53c27a"/>`;
+[30,60].forEach(rx=>g+=`<ellipse cx="125" cy="180" rx="${rx}" ry="88" fill="none" stroke="#fff" stroke-opacity=".25"/>`);
+[0,-40,40].forEach(d=>g+=`<ellipse cx="125" cy="${180+d}" rx="${Math.sqrt(88*88-d*d)}" ry="10" fill="none" stroke="#fff" stroke-opacity=".2"/>`);
+return g+`<path d="M20,250 Q40,60 225,95" stroke="#ffd34d" stroke-width="2" stroke-dasharray="5 6" fill="none"/><g transform="translate(225 95) rotate(20)"><polygon points="0,-6 14,0 0,6 3,0" fill="#ffd34d"/></g>`},
+moon(u){let g=`<rect width="250" height="350" fill="#04050a"/>`+stars(13,110,260,1);
+g+=`<circle cx="185" cy="80" r="30" fill="#2f7fe0"/><path d="M168,66 q14,-8 22,6 q-4,14 -18,10Z M190,92 q12,-4 16,8 q-10,8 -18,2Z" fill="#4fc27a"/><path d="M155,80 a30,30 0 0 0 60,0 a30,22 0 0 1 -60,0" fill="#000" opacity=".3"/>`;
+g+=`<path d="M-30,240 Q125,190 280,240 V350 H-30Z" fill="#9a9ca3"/><path d="M-30,270 Q125,235 280,272 V350 H-30Z" fill="#7d7f87"/>`;
+[[50,262,22],[160,290,30],[215,258,12],[100,318,16]].forEach(([x,y,r])=>g+=`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.3}" fill="#5e6068"/><ellipse cx="${x}" cy="${y-1}" rx="${r*.8}" ry="${r*.22}" fill="#6c6e76"/>`);
+return g+`<rect x="118" y="206" width="2" height="34" fill="#ddd"/><rect x="120" y="206" width="22" height="13" fill="#ff4f7b"/>`},
+sunset(u){let g=sky(u,"#3b1f5e","#ff8a4c")+`<circle cx="125" cy="215" r="46" fill="#ffd27a"/><rect y="215" width="250" height="135" fill="#2a1840"/>`;
+for(let i=0;i<6;i++)g+=`<rect x="${100-i*5}" y="${222+i*12}" width="${50+i*10}" height="3" rx="1.5" fill="#ffd27a" opacity="${.75-i*.1}"/>`;
+g+=`<path d="M205,350 C200,280 185,200 170,150" stroke="#140b1f" stroke-width="8" fill="none"/>`;
+[[-60,30],[-20,40],[20,40],[60,30],[100,26],[-100,26]].forEach(([a,l])=>g+=`<path d="M170,150 q${Math.cos(a*Math.PI/180)*l*.6},${-Math.sin(a*Math.PI/180)*l*.2-10} ${Math.cos(a*Math.PI/180)*l*1.4},${Math.sin(Math.abs(a)*Math.PI/180)*l*.6+8}" stroke="#140b1f" stroke-width="6" fill="none" stroke-linecap="round"/>`);
+return g+`<path d="M196,300 Q140,322 80,298" stroke="#e9d3b4" stroke-width="3" fill="none"/><rect x="76" y="290" width="4" height="60" fill="#140b1f"/>`},
+net(u){let g=`<rect width="250" height="350" fill="#0a0f22"/>`;for(let i=0;i<=250;i+=25)g+=`<line x1="${i}" y1="0" x2="${i}" y2="350" stroke="#3fa2ff" stroke-opacity=".12"/>`;for(let j=0;j<=350;j+=25)g+=`<line x1="0" y1="${j}" x2="250" y2="${j}" stroke="#3fa2ff" stroke-opacity=".12"/>`;
+const r=rnd(17),p=[];for(let i=0;i<14;i++)p.push([20+r()*210,30+r()*250]);
+p.forEach((a,i)=>p.slice(i+1).forEach(b=>{if(Math.hypot(a[0]-b[0],a[1]-b[1])<85)g+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#7ce7ff" stroke-opacity=".45"/>`}));
+p.forEach((a,i)=>g+=`<circle cx="${a[0]}" cy="${a[1]}" r="${i%4?3:6}" fill="${i%3?"#7ce7ff":"#b36bff"}"/><circle cx="${a[0]}" cy="${a[1]}" r="${i%4?7:13}" fill="${i%3?"#7ce7ff":"#b36bff"}" opacity=".15"/>`);
+return g},
+sprout(u){let g=sky(u,"#2b4d2f","#e7c27a")+`<circle cx="125" cy="120" r="70" fill="#ffe3a0" opacity=".4"/>`;
+for(let i=0;i<6;i++)g+=`<polygon points="125,40 ${60+i*26},0 ${70+i*26},0" fill="#fff6d0" opacity=".12"/>`;
+g+=`<path d="M0,270 Q125,236 250,270 V350 H0Z" fill="#4a3022"/><path d="M125,256 C122,220 130,190 125,150" stroke="#3f9b4a" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+g+=`<path d="M125,175 C95,160 70,170 60,140 C95,128 120,145 125,175Z" fill="#5fc06a"/><path d="M125,155 C150,135 180,145 192,118 C160,105 128,125 125,155Z" fill="#7fd77a"/>`;
+return g+[[60,300],[95,310],[160,305],[196,296]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="#ffd34d"/><ellipse cx="${x}" cy="${y-3}" rx="10" ry="4" fill="#ffe27a"/>`).join("")},
+trek(u,o){const r=rnd(o.seed),K=o.k;
+const P={snow:["#e9f1fa","#6f84a3","#3e5373","#24324a"],meadow:["#e6eef6","#7f95ad","#5f9a52","#3f7a3c"],lake:["#eef4fa","#7088a2","#4f6f62","#2f4a3e"],forest:["#c3d3e0","#8aa0b6","#2f5a42","#1d3d2c"],jungle:["#a9c7a0","#88b07c","#3f7a3a","#245a26"],arid:["#f1e2cf","#c49a6c","#a06e44","#6e4a2c"],volcano:["#cfd8e2","#8a8a96","#5a5560","#2c2830"],coast:["#e6eef6","#6f8aa0","#3f6a58","#24443a"],glacier:["#f4f8fc","#8296b0","#55687f","#2a3546"]}[K];
+const SK=K==="jungle"?[["#8fc2b8","#eef6ee"],["#f2a36a","#fde6c4"]]:[["#3f8fd8","#d4ecfb"],["#f08a5a","#ffe3b8"],["#3b2a5e","#f39a7a"],["#7ab6e0","#f2f7fb"],["#1f5fa8","#9fd0f0"]];
+const sk=SK[Math.floor(r()*SK.length)];let g=sky(u,sk[0],sk[1]);
+if(r()>.5)g+=`<circle cx="${40+r()*170}" cy="${50+r()*50}" r="${14+r()*14}" fill="#fff6dc" opacity=".85"/>`;
+const ridge=(base,amp,n,dy)=>{let p="0,350 ";for(let i=0;i<=n;i++){const x=i*250/n,y=base-(i%2?amp*(.55+r()*.45):amp*r()*.35)+(dy||0);p+=`${x.toFixed(0)},${y.toFixed(0)} `}return p+"250,350"};
+if(K==="jungle"){g+=`<path d="M0,190 Q60,130 120,180 T250,160 V350 H0Z" fill="${P[1]}"/><path d="M0,235 Q80,180 160,230 T250,215 V350 H0Z" fill="${P[2]}"/>`;for(let i=0;i<4;i++)g+=`<ellipse cx="${r()*250}" cy="${190+r()*60}" rx="${50+r()*40}" ry="9" fill="#fff" opacity=".35"/>`}
+else{const n=3+Math.floor(r()*4),pts=[],base=165+r()*25,amp=55+r()*40,big=Math.floor(r()*(n+1));let p="0,350 ";for(let i=0;i<=n;i++){const w=250/n,x=Math.min(250,Math.max(0,i*w+(i%2?(r()-.5)*w*.6:0))),y=base-(i===big?amp*1.55:i%2?amp*(.35+r()*.6):amp*r()*.3);pts.push([x,y]);p+=`${x.toFixed(0)},${y.toFixed(0)} `}p+="250,350";
+const snowy=["snow","glacier","lake","meadow","forest","coast"].includes(K);
+if(snowy){g+=`<polygon points="${p}" fill="${P[0]}"/><polygon points="0,350 ${pts.map(([x,y])=>`${x.toFixed(0)},${(y+(y<base-amp*.5?26+r()*22:8)).toFixed(0)}`).join(" ")} 250,350" fill="${P[1]}"/>`}else g+=`<polygon points="${p}" fill="${P[1]}"/>`;
+if(K==="volcano")g+=`<polygon points="30,265 108,118 142,118 220,265" fill="${P[1]}"/><polygon points="125,118 142,118 220,265 160,265" fill="#000" opacity=".15"/><ellipse cx="125" cy="119" rx="17" ry="4" fill="#3a3038"/>`+[0,1,2].map(i=>`<circle cx="${125+i*8}" cy="${104-i*14}" r="${7+i*4}" fill="#eee" opacity="${.6-i*.15}"/>`).join("");
+if(K==="volcano"&&o.seed%2)g+=`<polygon points="108,118 142,118 150,134 134,128 120,136 100,132" fill="#fff"/>`;
+g+=`<polygon points="${ridge(225+r()*15,45+r()*20,5)}" fill="${P[2]}"/>`;
+if(K==="arid")for(let i=0;i<4;i++)g+=`<path d="M0,${235+i*10} Q125,${225+i*10} 250,${238+i*10}" stroke="#000" stroke-opacity=".08" stroke-width="3" fill="none"/>`;
+if(K==="glacier")g+=`<path d="M112,200 C108,240 92,270 70,298 L180,298 C158,270 142,240 138,200Z" fill="#eef5fb"/><path d="M118,212 C112,250 100,275 92,296 M125,208 V296 M132,212 C138,250 150,275 158,296" stroke="#bcd3ea" stroke-width="2" fill="none"/>`;
+if(K==="forest")for(let i=0;i<16;i++){const x=r()*250,y=232+r()*40,h=24+r()*22;g+=`<polygon points="${x},${y-h} ${x-h*.33},${y} ${x+h*.33},${y}" fill="#1a3a28"/>`}}
+g+=`<path d="M0,290 Q125,${262+r()*16} 250,292 V350 H0Z" fill="${P[3]}"/>`;
+if(K==="lake")g+=`<ellipse cx="${100+r()*50}" cy="296" rx="84" ry="15" fill="${sk[0]}"/><ellipse cx="${110+r()*30}" cy="294" rx="40" ry="4" fill="#fff" opacity=".45"/>`;
+if(K==="coast")g+=`<path d="M0,262 Q70,256 130,270 L120,350 H0Z" fill="#1f6a8f"/><path d="M10,280 q15,-5 30,0 t30,0 M20,300 q15,-5 30,0 t30,0" stroke="#bfe6ff" fill="none" opacity=".6"/>`;
+if(K==="meadow")for(let i=0;i<26;i++)g+=`<circle cx="${(r()*250).toFixed(0)}" cy="${(292+r()*55).toFixed(0)}" r="${(1.4+r()*1.6).toFixed(1)}" fill="${["#ffd34d","#ff7ad9","#fff","#b36bff"][i%4]}"/>`;
+const tx=r()>.5?52:198;
+g+=`<path d="M125,350 C${90+r()*30},320 ${170+r()*30},300 ${140},${272} S${110},${245} ${130+r()*20},${228}" stroke="#f3e7c9" stroke-width="2.4" stroke-dasharray="5 5" fill="none" opacity=".85"/>`;
+g+=`<polygon points="${tx-16},300 ${tx},280 ${tx+16},300" fill="${["#ff7a45","#ffcf4a","#3fa2ff"][o.seed%3]}"/><polygon points="${tx},280 ${tx+16},300 ${tx+4},300" fill="#000" opacity=".2"/>`;
+return g+`<g transform="translate(140 262)">${person(0,0,"#111")}<rect x="2" y="3" width="5" height="7" rx="1.5" fill="#c4493a"/></g>`},
+track(u){let g=sky(u,"#1d2440","#e98a5a")+[30,220].map(x=>`<rect x="${x}" y="60" width="4" height="120" fill="#11131c"/><rect x="${x-12}" y="52" width="28" height="12" fill="#fff4c8"/>`).join("")+`<rect y="175" width="250" height="175" fill="#2d6b3c"/><ellipse cx="125" cy="330" rx="230" ry="150" fill="#c4493a"/><ellipse cx="125" cy="340" rx="160" ry="95" fill="#2d6b3c"/>`;
+for(let i=0;i<4;i++)g+=`<ellipse cx="125" cy="${334-i*1.5}" rx="${178+i*16}" ry="${108+i*11}" fill="none" stroke="#fff" stroke-opacity=".55"/>`;
+return g+`<g transform="translate(70 214)">${person(0,0,"#0c0d11")}<path d="M-1,12 l-6,10 M1,12 l7,8 M-2,5 l-7,4 M2,5 l7,-3" stroke="#0c0d11" stroke-width="2.4" stroke-linecap="round"/></g>`},
+bar(u){let g=sky(u,"#1b1d24","#3c2e2a")+`<polygon points="40,0 70,0 125,350 -40,350" fill="#fff" opacity=".05"/><rect y="290" width="250" height="60" fill="#121317"/><rect x="36" y="96" width="8" height="200" fill="#596070"/><rect x="206" y="96" width="8" height="200" fill="#596070"/><rect x="30" y="96" width="190" height="7" rx="3" fill="#c9ced8"/>`;
+return g+`<g stroke="#ffcf4a" stroke-width="7" stroke-linecap="round" fill="none"><path d="M108,100 L112,146 M142,100 L138,146"/></g><circle cx="125" cy="128" r="13" fill="#ffcf4a"/><rect x="108" y="144" width="34" height="62" rx="12" fill="#ffcf4a"/><path d="M116,204 L114,252 M134,204 L136,252" stroke="#ffcf4a" stroke-width="9" stroke-linecap="round"/>`},
+savanna(u){let g=sky(u,"#f08a4b","#ffd8a0")+`<circle cx="60" cy="90" r="22" fill="#fff1cf"/><polygon points="10,240 92,135 162,130 240,240" fill="#5b4a5e"/><polygon points="162,130 240,240 175,240" fill="#463848"/><polygon points="92,135 162,130 152,146 136,140 120,148 104,141" fill="#fff"/><rect y="236" width="250" height="114" fill="#c9a253"/><path d="M0,280 Q125,262 250,282 V350 H0Z" fill="#a8833d"/>`;
+return g+`<rect x="176" y="218" width="5" height="64" fill="#2b1d12"/><path d="M178,230 l-22,-14 M178,226 l22,-16" stroke="#2b1d12" stroke-width="3"/><ellipse cx="178" cy="210" rx="46" ry="9" fill="#2f3a1e"/>`},
+snowtrail(u){let g=sky(u,"#b9c9da","#eef3f8")+`<polygon points="0,170 70,110 130,160 200,100 250,140 250,350 0,350" fill="#8d9db0"/><path d="M0,210 Q120,170 250,215 V350 H0Z" fill="#f4f7fb"/><path d="M0,270 Q140,240 250,280 V350 H0Z" fill="#e3eaf2"/>`;
+[[40,180,22],[205,196,16],[150,300,26]].forEach(([x,y,r])=>g+=`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.55}" fill="#5d6675"/><ellipse cx="${x-r*.3}" cy="${y-r*.25}" rx="${r*.6}" ry="${r*.25}" fill="#fff"/>`);
+for(let i=0;i<9;i++){const t=i/8,x=30+t*190+Math.sin(t*6)*18,y=330-t*120,s=1-t*.5;g+=`<g fill="#6d7686" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})"><ellipse cx="0" cy="0" rx="5" ry="4"/><circle cx="-5" cy="-6" r="2"/><circle cx="-1" cy="-8" r="2"/><circle cx="3" cy="-8" r="2"/><circle cx="7" cy="-5" r="2"/></g>`}
+return g+`<path d="M190,184 q30,-20 20,-48 q-6,-14 4,-22" stroke="#7a7068" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="10 5"/>`},
+glide(u){let g=sky(u,"#3a9ad9","#cdeafa")+`<polygon points="0,250 60,180 120,230 190,170 250,220 250,350 0,350" fill="#5f8f5a"/><path d="M0,290 Q125,250 250,295 V350 H0Z" fill="#3c6b3b"/><path d="M0,330 Q125,315 250,332 V350 H0Z" fill="#2a4c2a"/>`;
+return g+`<path d="M50,110 Q125,60 200,110 Q125,88 50,110Z" fill="#ff7a45"/><path d="M80,98 Q125,78 170,98" stroke="#ffd34d" stroke-width="5" fill="none"/><g stroke="#1d2b53" stroke-width=".8">${[55,90,125,160,195].map(x=>`<line x1="${x}" y1="108" x2="125" y2="182"/>`).join("")}</g>`+person(125,182,"#1d2b53")},
+circuit(u){let g=`<rect width="250" height="350" fill="#2f3138"/><path d="M-20,120 Q140,120 160,210 T260,330" stroke="#fff" stroke-width="64" fill="none"/><path d="M-20,120 Q140,120 160,210 T260,330" stroke="#e8343a" stroke-width="64" stroke-dasharray="12 12" fill="none"/><path d="M-20,120 Q140,120 160,210 T260,330" stroke="#3b3e46" stroke-width="54" fill="none"/>`;
+g+=`<path d="M0,0 H250 V60 Q150,70 0,60Z" fill="#3c8a4a"/><path d="M0,350 V230 Q60,260 100,350Z" fill="#3c8a4a"/>`;
+return g+`<g transform="translate(150 200) rotate(-35)"><ellipse cx="0" cy="12" rx="22" ry="6" fill="#111"/><circle cx="-16" cy="14" r="7" fill="#111"/><circle cx="16" cy="14" r="7" fill="#111"/><path d="M-12,8 L6,4 L14,10Z" fill="#ffcf4a"/>${person(0,-8,"#ffcf4a")}</g>`},
+whale(u){let g=sky(u,"#1f9fc8","#062c4a");for(let i=0;i<4;i++)g+=`<polygon points="${20+i*60},0 ${50+i*60},0 ${i*70},350 ${-30+i*70},350" fill="#fff" opacity=".06"/>`;
+const r=rnd(29);let sp="";for(let i=0;i<26;i++)sp+=`<circle cx="${(60+r()*140).toFixed(1)}" cy="${(140+r()*36).toFixed(1)}" r="${(1.5+r()*1.8).toFixed(1)}" fill="#e8f6ff"/>`;
+g+=`<g><ellipse cx="125" cy="160" rx="95" ry="28" fill="#2f4a63"/><polygon points="210,160 245,128 238,160 245,192" fill="#2f4a63"/><polygon points="120,134 140,104 150,136" fill="#2f4a63"/><ellipse cx="125" cy="172" rx="80" ry="12" fill="#cfe3ee" opacity=".5"/>${sp}<rect x="30" y="156" width="22" height="3" rx="1.5" fill="#0f2233"/></g>`;
+return g+`<g transform="translate(70 250) rotate(-15)"><ellipse cx="0" cy="0" rx="16" ry="5" fill="#0f1720"/><circle cx="-18" cy="-1" r="4" fill="#0f1720"/><rect x="-8" y="-8" width="12" height="5" rx="2" fill="#ffd34d"/></g>`},
+ski(u){let g=sky(u,"#2b7fd4","#d6ecff")+`<polygon points="0,140 50,80 110,130 170,70 250,120 250,350 0,350" fill="#9db4cf"/><polygon points="0,180 250,110 250,350 0,350" fill="#f6f9fc"/><polygon points="0,260 250,170 250,350 0,350" fill="#e4edf6"/>`;
+const r=rnd(8);for(let i=0;i<9;i++){const x=r()*250,y=240+r()*90,h=26+r()*18;g+=`<polygon points="${x},${y-h} ${x-h*.35},${y} ${x+h*.35},${y}" fill="#1f4a3a"/>`}
+return g+`<g transform="translate(130 190) rotate(-22)"><rect x="-26" y="14" width="52" height="3" rx="1.5" fill="#ff4f6a"/>${person(0,-4,"#111")}<path d="M-12,4 l-10,14 M12,2 l10,14" stroke="#111" stroke-width="1.6"/></g><path d="M150,206 q30,6 50,-4" stroke="#fff" stroke-width="6" fill="none" opacity=".8" stroke-linecap="round"/>`},
+plane(u){let g=sky(u,"#3b8fe0","#dff1ff");const r=rnd(19);for(let i=0;i<5;i++){const x=r()*250,y=180+r()*150;g+=`<g fill="#fff" opacity=".9"><ellipse cx="${x}" cy="${y}" rx="${34+r()*20}" ry="11"/><ellipse cx="${x+16}" cy="${y-9}" rx="20" ry="12"/></g>`}
+return g+`<g transform="translate(125 130) rotate(-12)"><ellipse cx="0" cy="0" rx="62" ry="11" fill="#f3f1ec"/><rect x="-14" y="-4" width="28" height="56" rx="6" fill="#e8343a" transform="rotate(90) translate(-4 -28)"/><polygon points="-10,-4 30,-4 4,-46 -6,-46" fill="#f3f1ec"/><polygon points="-10,4 30,4 4,46 -6,46" fill="#d8d6d0"/><polygon points="-58,-2 -66,-26 -48,-4" fill="#e8343a"/><ellipse cx="36" cy="-3" rx="10" ry="5" fill="#2a3f5f"/><circle cx="62" cy="0" r="3" fill="#333"/></g>`},
+passport(u){let g=`<rect width="250" height="350" fill="#6b4a32"/>`;for(let i=0;i<8;i++)g+=`<rect y="${i*44}" width="250" height="2" fill="#5a3d28"/>`;
+const r=rnd(31),cs=["#2f6bff","#e8343a","#2fbf5f","#7a3fd1","#ff8a1f"];for(let i=0;i<9;i++){const x=20+r()*200,y=30+r()*280,c=cs[i%5],rot=(r()*60-30).toFixed(0);g+=i%2?`<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="${c}" stroke-width="3" transform="rotate(${rot} ${x} ${y})" opacity=".85"/>`:`<rect x="${x-24}" y="${y-14}" width="48" height="28" rx="4" fill="none" stroke="${c}" stroke-width="3" transform="rotate(${rot} ${x} ${y})" opacity=".85"/>`}
+return g+`<g transform="rotate(-8 125 170)"><rect x="70" y="95" width="110" height="150" rx="8" fill="#6a1a2a"/><circle cx="125" cy="160" r="22" fill="none" stroke="#e8c36a" stroke-width="3"/><circle cx="125" cy="160" r="9" fill="#e8c36a"/><rect x="95" y="205" width="60" height="5" rx="2" fill="#e8c36a"/></g>`},
+ice(u){let g=sky(u,"#7fb5e0","#eef7ff")+`<rect y="210" width="250" height="140" fill="#1f4f7a"/>`;
+[["0,210 30,140 70,150 95,210","#f5fbff"],["150,210 175,120 215,135 240,210","#e6f3ff"],["95,212 112,180 130,212","#ffffff"]].forEach(([p,c])=>g+=`<polygon points="${p}" fill="${c}"/>`);
+g+=`<polygon points="30,140 70,150 95,210 60,210" fill="#bcd9f0"/><polygon points="175,120 215,135 240,210 200,210" fill="#bcd9f0"/><path d="M0,280 L90,262 L250,276 V350 H0Z" fill="#f5fbff"/>`;
+return g+[[60,276],[80,270],[105,274]].map(([x,y])=>`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="7" ry="12" fill="#111"/><ellipse cx="1" cy="2" rx="4" ry="9" fill="#fff"/><circle cx="0" cy="-12" r="5" fill="#111"/><polygon points="4,-12 9,-11 4,-10" fill="#ffb020"/></g>`).join("")},
+aurora(u){let g=`<rect width="250" height="350" fill="#06101f"/>`+stars(41,80,240,.9)+`<defs><linearGradient id="${u}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5dffb0" stop-opacity="0"/><stop offset=".6" stop-color="#5dffb0" stop-opacity=".75"/><stop offset="1" stop-color="#b36bff" stop-opacity="0"/></linearGradient></defs>`;
+[[0,60,90],[30,90,120],[-20,40,150]].forEach(([dx,top,amp],i)=>g+=`<path d="M${-30+dx},${top+110} C40,${top} 110,${top+amp} 160,${top+30} S240,${top-10} 290,${top+60} L290,${top+150} C220,${top+90} 140,${top+amp+90} 70,${top+110} S0,${top+180} ${-30+dx},${top+200}Z" fill="url(#${u}a)" opacity="${.7-i*.15}"/>`);
+g+=`<path d="M0,280 Q125,262 250,284 V350 H0Z" fill="#e9f0f7"/>`;const r=rnd(43);for(let i=0;i<10;i++){const x=r()*250,h=40+r()*40;g+=`<polygon points="${x},${282-h} ${x-h*.3},282 ${x+h*.3},282" fill="#0b1a14"/>`}
+return g+`<rect x="160" y="262" width="34" height="22" fill="#3a2a20"/><polygon points="156,262 177,246 198,262" fill="#e9f0f7"/><rect x="170" y="268" width="8" height="8" fill="#ffd27a"/>`},
+train(u){let g=sky(u,"#9fb4c8","#e9eef3")+`<polygon points="0,200 60,180 140,196 250,176 250,350 0,350" fill="#f3f6f9"/>`;
+const r=rnd(47);for(let i=0;i<16;i++){const x=r()*250;g+=`<rect x="${x}" y="${120+r()*60}" width="3" height="${90+r()*40}" fill="#f6f1ea"/><rect x="${x}" y="${150+r()*50}" width="3" height="4" fill="#333"/>`}
+g+=`<rect y="262" width="250" height="5" fill="#5a4a3a"/>`;for(let x=-10;x<260;x+=64){g+=`<rect x="${x}" y="222" width="60" height="38" rx="4" fill="${x<50?"#a3242c":"#2f5a45"}"/><rect x="${x}" y="222" width="60" height="6" fill="#ddd"/>`;for(let w=6;w<56;w+=13)g+=`<rect x="${x+w}" y="232" width="9" height="10" fill="#ffe3a0"/>`}
+return g+`<path d="M0,300 Q125,290 250,302 V350 H0Z" fill="#e4eaf0"/>`},
+desert(u){let g=sky(u,"#ff9a52","#ffe4b0")+`<circle cx="190" cy="100" r="30" fill="#fff2cf"/><path d="M0,230 Q70,190 140,225 T250,210 V350 H0Z" fill="#e0a25a"/><path d="M0,270 Q90,240 170,272 T250,262 V350 H0Z" fill="#c98742"/>`;
+[[50,236,1],[90,240,.9],[128,244,.8]].forEach(([x,y,s])=>g+=`<g transform="translate(${x} ${y}) scale(${s})" fill="#3a2414" stroke="#3a2414" stroke-width="2.4"><ellipse cx="0" cy="0" rx="14" ry="7"/><circle cx="-2" cy="-6" r="6"/><path d="M12,-2 L18,-14 L24,-14" fill="none"/><path d="M-9,5 V20 M-3,5 V20 M5,5 V20 M10,5 V20" fill="none"/></g>`);
+return g+`<path d="M0,318 Q125,300 250,320 V350 H0Z" fill="#a86a30"/>`},
+boat(u){let g=sky(u,"#ff8f6b","#ffe0c2")+`<circle cx="70" cy="150" r="26" fill="#fff0d0"/><rect y="200" width="250" height="150" fill="#1f5f8a"/>`;
+for(let i=0;i<7;i++)g+=`<path d="M${-20+i*8},${226+i*18} q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0" stroke="#bfe6ff" fill="none" opacity="${.5-i*.05}"/>`;
+return g+`<path d="M85,236 L170,236 L158,252 L96,252Z" fill="#f3f1ec"/><rect x="128" y="96" width="3" height="140" fill="#333"/><polygon points="131,100 131,230 180,230" fill="#fff"/><polygon points="127,110 127,230 88,230" fill="#ff6a5a"/>`},
+glyphs(u){let g=`<rect width="250" height="350" fill="#f2e6d8"/><polygon points="0,0 250,0 250,150 0,240" fill="#c4161c"/><polygon points="0,240 250,150 250,350 0,350" fill="#f3b61f"/>`;
+return g+`<text x="30" y="150" font-size="120" font-family="'Hiragino Mincho ProN','Noto Serif JP',serif" fill="#fff">あ</text><text x="140" y="300" font-size="140" font-family="Georgia,serif" fill="#7a1010">ñ</text>`},
+cheque(u){let g=sky(u,"#103d2e","#2f8a5f")+`<circle cx="125" cy="170" r="110" fill="#5dffb0" opacity=".08"/>`;
+return g+`<g transform="rotate(-10 125 170)"><rect x="20" y="120" width="210" height="100" rx="6" fill="#f4efe2"/><rect x="20" y="120" width="210" height="16" fill="#d7e8d2"/><rect x="34" y="150" width="110" height="3" fill="#c9c2b2"/><rect x="34" y="172" width="150" height="3" fill="#c9c2b2"/><rect x="160" y="146" width="58" height="24" rx="3" fill="none" stroke="#2f5a45" stroke-width="2"/><text x="189" y="164" text-anchor="middle" font-size="14" font-family="Anton,Impact,sans-serif" fill="#1d3b2c">5,000</text><path d="M140,205 q10,-14 18,-2 t16,-4 t18,2" stroke="#1d3b2c" stroke-width="2" fill="none"/></g>`},
+city(u){let g=sky(u,"#0b1230","#3b3f8a")+stars(53,40,150,.7)+`<circle cx="200" cy="70" r="18" fill="#fff4d0"/>`;
+const r=rnd(59);for(let x=-6;x<256;x+=26){const h=90+r()*150,y=350-h;g+=`<rect x="${x}" y="${y}" width="24" height="${h}" fill="#0d0f1e"/>`;for(let yy=y+10;yy<340;yy+=14)for(let xx=x+4;xx<x+22;xx+=7)if(r()>.55)g+=`<rect x="${xx}" y="${yy}" width="3.5" height="6" fill="#ffd77a" opacity=".85"/>`}
+return g},
+bars(u){let g=`<rect width="250" height="350" fill="#0d1a14"/>`;for(let y=60;y<330;y+=30)g+=`<line x1="20" y1="${y}" x2="230" y2="${y}" stroke="#5dffb0" stroke-opacity=".1"/>`;
+const hs=[40,55,50,80,95,120,150,190,230];hs.forEach((h,i)=>g+=`<rect x="${24+i*23}" y="${310-h}" width="16" height="${h}" rx="2" fill="#5dffb0" opacity="${.35+i*.07}"/>`);
+return g+`<path d="M30,270 L80,250 L120,215 L160,190 L215,80" stroke="#ffcf4a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><polygon points="205,78 222,70 220,90" fill="#ffcf4a"/>`},
+dots(u,o){let g=`<rect width="250" height="350" fill="#141226"/>`;const big=(o.n||10)>=100,cols=big?14:5,rows=big?22:4,s=big?15:40,x0=(250-cols*s)/2+s/2,y0=big?24:90;let k=0;
+for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){k++;const lit=big?true:k<=10;g+=big?`<circle cx="${x0+i*s}" cy="${y0+j*s}" r="4" fill="${(i*7+j*3)%11?"#b36bff":"#ffcf4a"}" opacity=".85"/>`:`<g fill="${lit?"#ffcf4a":"#3a355e"}"><circle cx="${x0+i*s}" cy="${y0+j*s-8}" r="7"/><rect x="${x0+i*s-9}" y="${y0+j*s+1}" width="18" height="14" rx="7"/></g>`}
+return g},
+coins(u){let g=sky(u,"#2a1a08","#8a5a1a")+`<circle cx="125" cy="140" r="90" fill="#ffcf4a" opacity=".12"/><ellipse cx="125" cy="300" rx="120" ry="14" fill="#000" opacity=".3"/>`;
+[[50,8],[95,13],[145,18],[195,11]].forEach(([x,n])=>{for(let i=0;i<n;i++)g+=`<ellipse cx="${x}" cy="${296-i*9}" rx="20" ry="6" fill="${i%2?"#e0a92a":"#ffcf4a"}" stroke="#8a5a10" stroke-width=".8"/>`});
+return g},
+telescope(u){let g=`<rect width="250" height="350" fill="#050816"/><defs><linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#cfd8ff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="-60" y="60" width="380" height="80" fill="url(#${u}m)" transform="rotate(-35 125 120)"/>`+stars(61,140,280,1);
+g+=`<path d="M0,280 Q60,250 120,272 T250,262 V350 H0Z" fill="#0c0f12"/>`;
+return g+`<g transform="translate(150 266)" stroke="#d9dde6" stroke-width="2.5"><line x1="0" y1="0" x2="-18" y2="40"/><line x1="0" y1="0" x2="18" y2="40"/><line x1="0" y1="0" x2="0" y2="42"/></g><g transform="translate(150 262) rotate(-40)"><rect x="-10" y="-8" width="64" height="16" rx="3" fill="#e8ecf3"/><rect x="50" y="-10" width="10" height="20" rx="2" fill="#9aa3b2"/><rect x="-18" y="-5" width="10" height="10" fill="#9aa3b2"/></g>`},
+book(u){let g=sky(u,"#1e1530","#5a3a6a")+stars(67,40,200,.7);
+g+=`<circle cx="125" cy="170" r="70" fill="#ffd27a" opacity=".18"/>`;
+for(let i=0;i<6;i++)g+=`<circle cx="${80+i*18}" cy="${180-i*22}" r="${2+i%3}" fill="#ffe8b0" opacity=".9"/>`;
+g+=`<path d="M125,230 C95,214 55,214 25,226 V300 C55,288 95,288 125,304Z" fill="#f4efe2"/><path d="M125,230 C155,214 195,214 225,226 V300 C195,288 155,288 125,304Z" fill="#e9e2d0"/>`;
+for(let i=0;i<5;i++)g+=`<path d="M38,${240+i*11} C60,${234+i*11} 95,${234+i*11} 115,${242+i*11}" stroke="#bdb5a0" stroke-width="2" fill="none"/><path d="M135,${242+i*11} C155,${234+i*11} 190,${234+i*11} 212,${240+i*11}" stroke="#bdb5a0" stroke-width="2" fill="none"/>`;
+return g+`<rect y="304" width="250" height="46" fill="#2a1a12"/>`},
+dune(u){let g=sky(u,"#c4561e","#f5b56a")+`<circle cx="70" cy="80" r="26" fill="#ffe6b8"/><circle cx="170" cy="60" r="12" fill="#ffe6b8" opacity=".8"/>`;
+g+=`<path d="M0,200 Q60,150 130,190 T250,170 V350 H0Z" fill="#d98a3e"/><path d="M0,200 Q60,150 130,190" stroke="#ffcf8a" stroke-width="2" fill="none"/><path d="M0,250 Q100,210 170,245 T250,235 V350 H0Z" fill="#b8692c"/><path d="M0,300 Q125,270 250,305 V350 H0Z" fill="#8f4f20"/>`;
+return g+person(150,230,"#2a1408")},
+gallery(u){let g=`<rect width="250" height="350" fill="#ece6dc"/><rect y="260" width="250" height="90" fill="#8a6a4a"/>`;
+[[30,90,80,60,"#3a6ea8","#f3a07a"],[140,70,80,100,"#2f6b45","#d6eef7"],[60,180,60,44,"#43275e","#ffd27a"]].forEach(([x,y,w,h,a,b])=>g+=`<polygon points="${x+w/2-10},0 ${x+w/2+10},0 ${x+w},${y} ${x},${y}" fill="#fff" opacity=".35"/><rect x="${x-5}" y="${y-5}" width="${w+10}" height="${h+10}" fill="#1b1b1f"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${b}"/><polygon points="${x},${y+h} ${x+w*.4},${y+h*.4} ${x+w*.65},${y+h*.7} ${x+w*.8},${y+h*.5} ${x+w},${y+h}" fill="${a}"/>`);
+return g+`<rect x="150" y="270" width="80" height="10" fill="#3a2a1a"/><rect x="156" y="280" width="6" height="22" fill="#3a2a1a"/><rect x="218" y="280" width="6" height="22" fill="#3a2a1a"/>`},
+camera(u){let g=sky(u,"#1a1d26","#3a2f2a")+`<circle cx="125" cy="170" r="110" fill="#ffcf4a" opacity=".07"/>`;
+return g+`<rect x="40" y="120" width="170" height="110" rx="14" fill="#1b1c20"/><rect x="60" y="104" width="50" height="22" rx="5" fill="#1b1c20"/><rect x="176" y="108" width="22" height="12" rx="3" fill="#e8343a"/><circle cx="125" cy="176" r="46" fill="#2c2e34"/><circle cx="125" cy="176" r="36" fill="#0a0b0e"/><circle cx="125" cy="176" r="24" fill="#18324a"/><circle cx="117" cy="168" r="7" fill="#9fd4ff" opacity=".8"/><circle cx="133" cy="184" r="3" fill="#ffcf8a" opacity=".7"/>`},
+pixel(u){let g=`<rect width="250" height="350" fill="#1b1340"/>`;const r=rnd(71);for(let i=0;i<40;i++)g+=`<rect x="${Math.floor(r()*25)*10}" y="${Math.floor(r()*18)*10}" width="4" height="4" fill="#fff" opacity=".8"/>`;
+const hs=[12,14,16,18,15,13,11,13,16,19,21,18,15,13,12,14,17,15,13,11,10,12,14,13,12];hs.forEach((h,i)=>{for(let j=0;j<h;j++)g+=`<rect x="${i*10}" y="${350-(j+1)*10}" width="10" height="10" fill="${j>h-3?"#f3f1ec":j>h-7?"#7a6fd0":"#4a3f9a"}"/>`});
+return g+`<rect x="110" y="140" width="10" height="10" fill="#ffcf4a"/><rect x="120" y="140" width="10" height="10" fill="#ffcf4a"/><rect x="110" y="150" width="20" height="10" fill="#ff4f7b"/><rect x="40" y="60" width="30" height="30" fill="#ffd27a"/>`},
+asteroid(u){let g=`<rect width="250" height="350" fill="#05060c"/>`+stars(73,120,350,.9)+`<circle cx="40" cy="60" r="16" fill="#ffd9a0" opacity=".8"/>`;
+g+=`<path d="M40,200 C30,140 90,110 140,120 C200,128 230,170 220,220 C210,270 150,300 100,290 C60,282 46,250 40,200Z" fill="#6b5a4e"/><path d="M140,120 C200,128 230,170 220,220 C210,270 150,300 100,290 C160,270 200,220 140,120Z" fill="#4e4038"/>`;
+[[100,180,16],[160,230,12],[80,250,9],[170,160,8]].forEach(([x,y,r])=>g+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#4a3c33"/><circle cx="${x-2}" cy="${y-2}" r="${r*.7}" fill="#5c4b40"/>`);
+return g+`<g transform="translate(150 96) rotate(30)"><rect x="-14" y="-8" width="28" height="16" rx="3" fill="#dfe4ec"/><rect x="-34" y="-3" width="20" height="6" fill="#3fa2ff"/><rect x="14" y="-3" width="20" height="6" fill="#3fa2ff"/></g><polygon points="146,108 154,108 170,160 130,160" fill="#ffcf4a" opacity=".3"/><circle cx="62" cy="120" r="5" fill="#6b5a4e"/><circle cx="210" cy="300" r="7" fill="#6b5a4e"/>`},
+moonbase(u){let g=`<rect width="250" height="350" fill="#04050a"/>`+stars(79,90,220,1)+`<circle cx="60" cy="70" r="24" fill="#2f7fe0"/><path d="M48,62 q12,-8 18,4 q-4,12 -16,8Z" fill="#4fc27a"/>`;
+g+=`<path d="M-30,230 Q125,200 280,232 V350 H-30Z" fill="#9a9ca3"/><path d="M-30,270 Q125,250 280,272 V350 H-30Z" fill="#82848c"/>`;
+[[70,240,34],[160,236,26],[205,256,18]].forEach(([x,y,r])=>g+=`<path d="M${x-r},${y} a${r},${r} 0 0 1 ${2*r},0Z" fill="#e8ecf3"/><path d="M${x},${y-r} a${r},${r} 0 0 1 ${r},${r} h${-r*.5}Z" fill="#c4cad4"/>${[-.4,0,.4].map(f=>`<rect x="${x+f*r-3}" y="${y-r*.45}" width="6" height="6" fill="#ffd77a"/>`).join("")}`);
+return g+`<rect x="104" y="232" width="34" height="8" fill="#c4cad4"/><rect x="186" y="244" width="8" height="8" fill="#c4cad4"/><rect x="118" y="160" width="3" height="66" fill="#c4cad4"/><path d="M106,160 a14,14 0 0 0 28,0Z" fill="#e8ecf3"/>`},
+rocket(u){let g=sky(u,"#1c2350","#f29a6a")+`<rect y="290" width="250" height="60" fill="#2a2030"/>`;
+g+=`<g stroke="#5a4a5e" stroke-width="2" fill="none"><rect x="70" y="80" width="26" height="210"/>${[100,140,180,220,260].map(y=>`<path d="M70,${y} L96,${y+40} M96,${y} L70,${y+40}"/>`).join("")}</g>`;
+g+=`<path d="M125,60 C140,80 144,110 144,140 V250 H106 V140 C106,110 110,80 125,60Z" fill="#f3f1ec"/><rect x="106" y="160" width="38" height="12" fill="#e8343a"/><polygon points="106,230 90,262 106,256" fill="#c9ced8"/><polygon points="144,230 160,262 144,256" fill="#c9ced8"/>`;
+return g+`<path d="M110,254 Q125,300 140,254Z" fill="#ffcf4a"/>`+[[95,292,30],[155,290,34],[125,300,40],[60,305,26],[195,304,28]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#f1ece6" opacity=".9"/>`).join("")},
+eclipse(u){let g=`<rect width="250" height="350" fill="#060814"/>`+stars(83,50,250,.7)+`<defs><radialGradient id="${u}c"><stop offset=".45" stop-color="#fff"/><stop offset=".55" stop-color="#ffe7b0" stop-opacity=".8"/><stop offset="1" stop-color="#ffe7b0" stop-opacity="0"/></radialGradient></defs><circle cx="125" cy="130" r="90" fill="url(#${u}c)"/><circle cx="125" cy="130" r="40" fill="#060814"/><circle cx="163" cy="122" r="3" fill="#ff8a5c"/>`;
+g+=`<path d="M0,270 Q60,240 120,262 T250,250 V350 H0Z" fill="#0f1220"/>`;
+return g+[60,90,180].map(x=>person(x,246,"#0f1220")).join("")},
+cafe(u){let g=`<rect width="250" height="350" fill="#3a2418"/><rect x="30" y="40" width="190" height="130" rx="6" fill="#8fc4e8"/><polygon points="30,170 90,110 140,150 190,100 220,130 220,170" fill="#4f7a5a"/><polygon points="90,110 105,124 80,124" fill="#fff"/><rect x="122" y="40" width="6" height="130" fill="#3a2418"/><rect x="30" y="102" width="190" height="6" fill="#3a2418"/>`;
+g+=`<rect y="250" width="250" height="100" fill="#5a3a28"/><rect y="246" width="250" height="8" fill="#7a5038"/>`;
+return g+`<path d="M95,196 h56 v36 a28,22 0 0 1 -56,0Z" fill="#f4efe2"/><path d="M151,204 a12,12 0 0 1 0,22" stroke="#f4efe2" stroke-width="5" fill="none"/><ellipse cx="123" cy="196" rx="28" ry="5" fill="#6a3a1a"/><path d="M110,186 q-8,-14 0,-26 M124,186 q-8,-16 0,-30 M138,186 q-8,-14 0,-26" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/>`+[[24,"#e8343a"],[40,"#3fa2ff"],[56,"#ffcf4a"],[180,"#2fbf5f"],[196,"#b36bff"]].map(([x,c])=>`<rect x="${x}" y="212" width="13" height="34" fill="${c}"/>`).join("")},
+hospital(u,o){let g=sky(u,"#0f6a6a","#7fd8c8");
+if(o.drop)return g+`<path d="M125,70 C150,120 185,160 185,205 a60,60 0 0 1 -120,0 C65,160 100,120 125,70Z" fill="#e8343a"/><path d="M100,200 a28,28 0 0 0 26,32" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/>`;
+g+=`<rect x="40" y="130" width="170" height="170" fill="#f4f7f8"/><rect x="40" y="130" width="170" height="14" fill="#d9e3e6"/>`;
+for(let r=0;r<3;r++)for(let c=0;c<4;c++)g+=`<rect x="${54+c*40}" y="${170+r*36}" width="22" height="18" fill="#9fd4e8"/>`;
+return g+`<rect x="106" y="70" width="38" height="96" fill="#e8343a"/><rect x="77" y="99" width="96" height="38" fill="#e8343a"/><path d="M0,320 H70 L84,296 L98,340 L112,306 L124,320 H250" stroke="#5dffb0" stroke-width="4" fill="none" stroke-linejoin="round"/>`},
+forest(u){let g=sky(u,"#ffb36b","#fff0cf")+`<circle cx="125" cy="120" r="40" fill="#fff4d6"/>`;const r=rnd(89);
+[["#4f8a5a",170,26],["#3a7048",220,30],["#285a36",280,36]].forEach(([c,base,h0])=>{for(let i=0;i<14;i++){const x=i*19+r()*10-5,h=h0+r()*40;g+=`<polygon points="${x},${base-h} ${x-h*.32},${base} ${x+h*.32},${base}" fill="${c}"/>`}g+=`<rect y="${base}" width="250" height="${350-base}" fill="${c}"/>`});
+return g+`<path d="M125,330 V300" stroke="#5a3a1a" stroke-width="4"/><path d="M125,304 c-12,-4 -16,-14 -14,-20 c8,2 14,8 14,20Z M125,300 c10,-4 14,-12 12,-18 c-7,2 -12,8 -12,18Z" fill="#9fe08a"/>`},
+meditate(u){let g=sky(u,"#3a2a5a","#ffb38a")+`<circle cx="125" cy="200" r="60" fill="#ffd9a8"/><polygon points="0,240 70,170 120,220 190,160 250,210 250,350 0,350" fill="#5a4a7a"/><rect y="250" width="250" height="100" fill="#2a2040"/>`;
+return g+`<g fill="#140f22"><circle cx="125" cy="196" r="13"/><path d="M107,212 h36 l6,44 h-48Z"/><ellipse cx="125" cy="262" rx="46" ry="11"/></g>`},
+cabin(u){let g=sky(u,"#2c4a7a","#c9dcf0")+stars(97,20,120,.6)+`<polygon points="0,200 70,110 130,170 190,95 250,160 250,350 0,350" fill="#7d93b0"/><polygon points="70,110 90,135 50,135" fill="#fff"/><polygon points="190,95 212,124 168,124" fill="#fff"/><path d="M0,240 Q125,215 250,242 V350 H0Z" fill="#eef3f8"/>`;
+const r=rnd(101);for(let i=0;i<7;i++){const x=i<4?r()*70:180+r()*70,h=50+r()*30;g+=`<polygon points="${x},${262-h} ${x-h*.3},262 ${x+h*.3},262" fill="#1f3a30"/>`}
+return g+`<rect x="88" y="210" width="76" height="52" fill="#6a4228"/><polygon points="80,212 126,176 172,212" fill="#f3f6f9"/><rect x="146" y="180" width="10" height="22" fill="#4a2e1c"/><rect x="104" y="226" width="16" height="14" fill="#ffd27a"/><rect x="132" y="232" width="14" height="30" fill="#3a2414"/><path d="M151,176 q-8,-16 4,-30 q10,-12 0,-24" stroke="#fff" stroke-width="5" fill="none" opacity=".5"/>`},
+stage(u){let g=`<rect width="250" height="350" fill="#0d0b14"/><polygon points="110,0 140,0 210,250 40,250" fill="#fff4c8" opacity=".14"/><ellipse cx="125" cy="250" rx="90" ry="14" fill="#fff4c8" opacity=".25"/><rect y="250" width="250" height="30" fill="#3a2a40"/>`;
+g+=`<line x1="150" y1="190" x2="150" y2="250" stroke="#999" stroke-width="2"/><rect x="146" y="184" width="8" height="12" rx="4" fill="#ccc"/>`+`<circle cx="125" cy="200" r="8" fill="#f3f1ec"/><rect x="117" y="209" width="16" height="40" rx="6" fill="#f3f1ec"/>`;
+const r=rnd(103);for(let i=0;i<22;i++)g+=`<circle cx="${(i%11)*24+6+r()*6}" cy="${300+Math.floor(i/11)*26+r()*6}" r="11" fill="#1d1828"/>`;return g}
+
+};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const KEYK="bld-key";
+let editKey=store.get(KEYK,""),canEdit=false;
+let done=new Set();
+let goals=[];// goals you added, from the server
+const PEAKS={"peak-blue":PK.bmc,"peak-sunset":PK.six,"peak-night":PK.seven,"peak-dusk":PK.eight,"peak-range":PK.summits,"peak-storm":PK.rescue,"peak-village":PK.adopt};
+const TREKS=["snow","meadow","lake","forest","jungle","arid","volcano","coast","glacier"];
+const ARTS=[...Object.keys(PEAKS),...TREKS.map(k=>"trek-"+k),...Object.keys(S).filter(k=>k!=="peak"&&k!=="trek")];
+const artOf=k=>PEAKS[k]?{scene:"peak",o:{...PEAKS[k]}}:k.startsWith("trek-")&&TREKS.includes(k.slice(5))?{scene:"trek",o:{k:k.slice(5),seed:hs(k)}}:S[k]&&k!=="peak"&&k!=="trek"?{scene:k,o:{}}:{scene:"sky",o:{}};
+const goalCard=g=>{const a=artOf(g.art);return{id:g.id,name:g.name,suit:g.suit,rar:g.rar,s:g.s,age:g.age||30,req:g.req||"",scene:a.scene,o:{...a.o,hue:g.hue||0},custom:true}};
+const allCards=()=>CARDS.concat(goals.map(goalCard));
+let photos={};// card id -> version from the server, or a data: URL just uploaded
+let suit="all",sort="suit";const SO=Object.keys(SUITS);
+const toastEl=document.getElementById("toast");let toastT;
+const toast=m=>{toastEl.textContent=m;toastEl.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove("show"),3200)};
+const api=async(path,opt={})=>{const headers={};if(opt.body)headers["Content-Type"]="application/json";if(editKey)headers["x-edit-key"]=editKey;
+const r=await fetch(path,{method:opt.method||"GET",headers,body:opt.body?JSON.stringify(opt.body):undefined});let j={};try{j=await r.json()}catch(e){}
+if(!r.ok){const er=new Error(j.error||"HTTP "+r.status);er.status=r.status;throw er}return j};
+const setKey=k=>{editKey=k;store.set(KEYK,k)};
+const fail=err=>{if(err.status===401){setKey("");canEdit=false;render();toast("Passcode no longer works. Unlock again to edit.")}else toast("Couldn't save: "+err.message)};
+const photoSrc=id=>{const v=photos[id];return v.startsWith("data:")?v:`/api/photo?id=${encodeURIComponent(id)}&v=${encodeURIComponent(v)}`};
+const pips=(n,c)=>`<span class="pips">${[1,2,3,4,5].map(i=>`<b class="${i<=n?"on":""}"></b>`).join("")}</span>`;
+const art=c=>photos[c.id]?`<img src="${esc(photoSrc(c.id))}" alt="" loading="lazy">`:`<svg viewBox="0 0 250 350" preserveAspectRatio="xMidYMid slice" aria-hidden="true"${c.o&&c.o.hue?` style="filter:hue-rotate(${c.o.hue}deg)"`:""}>${S[c.scene]("a"+c.id,c.o)}</svg>`;
+const card=(c,preview)=>{const r=R[c.rar],su=SUITS[c.suit],isDone=done.has(c.id);
+return `<article class="card${isDone?" done":""}" data-id="${c.id}" style="--r:${r[1]}" tabindex="0" aria-label="${esc(c.name)}, ${r[0]}. Press Enter to flip.">
+<div class="inner"><div class="face front"><div class="art">${art(c)}</div><div class="scrim"></div><div class="frame"></div>
+<div class="top"><span class="suit ms" title="${su[0]}">${I(su[1])}</span><span class="gem" title="${r[0]}"></span></div>
+<div class="stamp">Done</div>
+<div class="bot"><h3 class="name"${Math.max(...c.name.split(" ").map(w=>w.length))>=12?' style="font-size:11cqi"':""}>${esc(c.name)}</h3>
+<div class="stats">${STATS.map((s,i)=>`<div class="st" style="--c:${s[2]}" title="${s[0]} ${c.s[i]}/5"><span class="ms">${I(s[1])}</span>${pips(c.s[i])}</div>`).join("")}</div></div></div>
+<div class="face back"><div class="art">${art(c)}</div><div class="bk">
+<p class="tag">${r[0]} · ${su[0]}</p><h3 class="name">${esc(c.name)}</h3>
+<p class="kv"><b>${c.scene==="trek"?"Trail":"Needs"}</b>${esc(c.req)}</p>
+<div class="rows">${STATS.map((s,i)=>`<div class="row" style="--c:${s[2]}"><span class="ms">${I(s[1])}</span>${pips(c.s[i])}<span>${s[0].slice(0,1)}</span></div>`).join("")}</div>
+${canEdit&&!preview?`<div class="acts"><button class="btn${isDone?" on":""}" data-act="done" type="button"><span class="ms">${I(isDone?"check_circle":"radio_button_unchecked")}</span>${isDone?"Done":"Mark done"}</button>
+<label class="btn" data-act="photo"><span class="ms">${I("add_photo_alternate")}</span>Add photo<input type="file" accept="image/*" id="ph-${c.id}"></label>
+${photos[c.id]?`<button class="btn" data-act="clear" type="button"><span class="ms">${I("undo")}</span>Reset</button>`:""}${c.custom?`<button class="btn" data-act="delete" type="button"><span class="ms">${I("delete")}</span>Delete</button>`:""}</div>`:""}
+</div></div></div></article>`};
+const grid=document.getElementById("grid");
+const render=()=>{const rank=x=>ORDER.indexOf(x);
+const flipped=new Set([...grid.querySelectorAll(".card.flip")].map(n=>n.dataset.id));
+const list=allCards().filter(c=>suit==="all"||c.suit===suit).sort((a,b)=>sort==="suit"?SO.indexOf(a.suit)-SO.indexOf(b.suit)||a.age-b.age:sort==="age"?a.age-b.age:sort==="money"?a.s[0]-b.s[0]||a.age-b.age:sort==="thrill"?b.s[1]-a.s[1]||a.age-b.age:rank(a.rar)-rank(b.rar));
+grid.innerHTML=list.length?list.map(c=>card(c)).join(""):`<p class="empty">No cards in this suit.</p>`;
+flipped.forEach(id=>{const n=grid.querySelector(`[data-id="${id}"]`);if(n)n.classList.add("flip")});
+document.getElementById("count").innerHTML=`${list.length} cards · <b>${list.filter(c=>done.has(c.id)).length}</b> done${suit==="all"?"":" in "+esc(SUITS[suit][0])}`;
+const lk=document.getElementById("lock");lk.innerHTML=`<span class="ms">${I(canEdit?"lock_open":"lock")}</span>${canEdit?"Lock":"Edit"}`;lk.classList.toggle("on",canEdit);lk.setAttribute("aria-label",canEdit?"Lock editing":"Unlock editing");
+document.getElementById("hint").textContent=canEdit?"Tap a card to flip it. On the back, mark it done or add your own photo. Changes save for everyone who has the link.":"Tap a card to flip it.";
+const ab=document.getElementById("addBtn");ab.hidden=!canEdit;ab.innerHTML=`<span class="ms">${I("add")}</span>Add goal`;syncAdd()};
+const dlg=document.getElementById("unlock"),keyIn=document.getElementById("key"),keyErr=document.getElementById("keyErr");
+document.getElementById("lock").addEventListener("click",()=>{if(canEdit){setKey("");canEdit=false;render();toast("Editing locked on this device");return}keyIn.value="";keyErr.textContent="";dlg.showModal()});
+document.getElementById("cancelUnlock").addEventListener("click",()=>dlg.close());
+document.getElementById("unlockForm").addEventListener("submit",async e=>{e.preventDefault();const k=keyIn.value.trim();if(!k)return;keyErr.textContent="Checking…";
+try{await api("/api/auth",{method:"POST",body:{key:k}});setKey(k);canEdit=true;dlg.close();render();toast("Editing unlocked")}catch(err){keyErr.textContent=err.status===401?"That passcode isn't right.":err.message}});
+document.getElementById("suits").innerHTML=[["all","All","style"],...Object.entries(SUITS).map(([k,v])=>[k,v[0],v[1]])].map(([k,l,ic])=>`<button class="chip" type="button" data-suit="${k}" aria-pressed="${k===suit}"><span class="ms">${I(ic)}</span>${l}</button>`).join("");
+document.getElementById("legend").innerHTML=ORDER.slice().reverse().map(k=>`<span style="--r:${R[k][1]}"><i></i>${R[k][0]}</span>`).join("")+STATS.map(s=>`<span><span class="ms" style="color:${s[2]};font-size:18px">${I(s[1])}</span>${s[0]}</span>`).join("");
+document.getElementById("suits").addEventListener("click",e=>{const b=e.target.closest("[data-suit]");if(!b)return;suit=b.dataset.suit;document.querySelectorAll("[data-suit]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.suit===suit));render()});
+document.getElementById("sort").addEventListener("change",e=>{sort=e.target.value;render()});
+const flip=el=>el.classList.toggle("flip");
+grid.addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;const a=e.target.closest("[data-act]");
+if(a){e.stopPropagation();const id=el.dataset.id;
+if(a.dataset.act==="done"){const was=done.has(id);was?done.delete(id):done.add(id);render();
+api("/api/done",{method:"POST",body:{id,done:!was}}).catch(err=>{was?done.add(id):done.delete(id);render();fail(err)})}
+if(a.dataset.act==="clear"){const prev=photos[id];delete photos[id];render();
+api("/api/photo?id="+encodeURIComponent(id),{method:"DELETE"}).catch(err=>{photos[id]=prev;render();fail(err)})}
+if(a.dataset.act==="delete"){const g=goals.find(x=>x.id===id);if(!g||!confirm(`Delete "${g.name}" from your deck? This can't be undone.`))return;
+goals=goals.filter(x=>x.id!==id);done.delete(id);delete photos[id];render();
+api("/api/goals?id="+encodeURIComponent(id),{method:"DELETE"}).then(()=>toast("Goal deleted")).catch(err=>{fail(err);load()})}
+return}
+flip(el)});
+grid.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("card")){e.preventDefault();flip(e.target)}});
+const shrink=f=>new Promise((ok,no)=>{const rd=new FileReader();rd.onerror=no;rd.onload=()=>{const im=new Image();
+im.onload=()=>{const m=760,k=Math.min(1,m/Math.max(im.width,im.height));const cv=document.createElement("canvas");cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL("image/jpeg",.82))};
+im.onerror=()=>no(new Error("not an image"));im.src=rd.result};rd.readAsDataURL(f)});
+const badImg=()=>toast("That file isn't an image this browser can read.");
+grid.addEventListener("change",async e=>{const inp=e.target;if(!inp.files||!inp.files[0])return;const id=inp.id.slice(3);let url;try{url=await shrink(inp.files[0])}catch(er){return badImg()}
+const prev=photos[id];photos[id]=url;render();toast("Saving photo…");
+api("/api/photo?id="+encodeURIComponent(id),{method:"PUT",body:{dataUrl:url}}).then(()=>toast("Photo saved")).catch(err=>{if(prev)photos[id]=prev;else delete photos[id];render();fail(err)})});
+/* Add goal page (#add) */
+const $=id=>document.getElementById(id);
+const deckEl=$("deck"),addEl=$("addPage"),form=$("goalForm"),pv=$("preview"),gErr=$("gErr");
+$("backBtn").innerHTML=`<span class="ms">${I("arrow_back")}</span>Deck`;
+$("addUnlock").innerHTML=`<span class="ms">${I("lock")}</span>Unlock editing`;
+$("addUnlock").addEventListener("click",()=>$("lock").click());
+$("hueIc").innerHTML=I("palette");
+$("gSuit").innerHTML=Object.entries(SUITS).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join("");
+$("gRar").innerHTML=ORDER.slice().reverse().map((k,i)=>`<label class="chip" style="--r:${R[k][1]}"><input type="radio" name="rar" value="${k}"${i===0?" checked":""}><i></i>${R[k][0]}</label>`).join("");
+$("gStats").innerHTML=STATS.map((s,i)=>`<div class="statrow" style="--c:${s[2]}"><span class="ms">${I(s[1])}</span><label for="gS${i}">${s[0]}</label><input type="range" id="gS${i}" min="1" max="5" step="1" value="${i===4?1:2}"><output id="gS${i}o">${i===4?1:2}</output></div>`).join("");
+let artBuilt=false,gPhotoUrl=null;
+const buildArt=()=>{if(artBuilt)return;artBuilt=true;const p0=Math.floor(Math.random()*ARTS.length);
+$("gArt").innerHTML=ARTS.map((k,i)=>{const a=artOf(k);return`<label><input type="radio" name="art" value="${k}"${i===p0?" checked":""} aria-label="Picture ${i+1}"><svg viewBox="0 0 250 350" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${S[a.scene]("th"+i,a.o)}</svg></label>`}).join("")};
+const formGoal=()=>({id:"preview",name:$("gName").value.trim(),suit:$("gSuit").value,rar:(form.querySelector("[name=rar]:checked")||{}).value||"common",
+s:STATS.map((_,i)=>+$("gS"+i).value),age:$("gAge").value?+$("gAge").value:null,req:$("gNeeds").value.trim(),art:(form.querySelector("[name=art]:checked")||{}).value||ARTS[0],hue:+$("gHue").value});
+const drawPreview=()=>{const wasFlip=!!pv.querySelector(".card.flip"),g=formGoal();if(!g.name)g.name="Your next goal";
+if(gPhotoUrl)photos.preview=gPhotoUrl;else delete photos.preview;
+pv.innerHTML=card(goalCard(g),true);if(wasFlip)pv.firstElementChild.classList.add("flip");
+STATS.forEach((_,i)=>$("gS"+i+"o").textContent=$("gS"+i).value);$("gHueOut").textContent=$("gHue").value};
+form.addEventListener("input",e=>{if(e.target.id!=="gPhoto")drawPreview()});
+$("gPhoto").addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];if(!f){gPhotoUrl=null;return drawPreview()}
+try{gPhotoUrl=await shrink(f)}catch(er){gPhotoUrl=null;e.target.value="";badImg()}drawPreview()});
+pv.addEventListener("click",()=>{const c=pv.querySelector(".card");if(c)flip(c)});
+pv.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("card")){e.preventDefault();flip(e.target)}});
+function syncAdd(){$("addLocked").hidden=canEdit;$("addBody").hidden=!canEdit}
+const route=()=>{const add=location.hash==="#add";deckEl.hidden=add;addEl.hidden=!add;
+if(add){buildArt();syncAdd();drawPreview();window.scrollTo(0,0);if(canEdit)$("gName").focus()}};
+window.addEventListener("hashchange",route);
+form.addEventListener("submit",async e=>{e.preventDefault();gErr.textContent="";const g=formGoal();
+if(!g.name){gErr.textContent="Give your goal a name.";$("gName").focus();return}
+const btn=$("gSave");btn.disabled=true;btn.textContent="Adding…";
+try{const{goal}=await api("/api/goals",{method:"POST",body:{name:g.name,suit:g.suit,rarity:g.rar,stats:g.s,age:g.age,needs:g.req,art:g.art,hue:g.hue}});
+goals.push(goal);
+if(gPhotoUrl){const url=gPhotoUrl;photos[goal.id]=url;api("/api/photo?id="+encodeURIComponent(goal.id),{method:"PUT",body:{dataUrl:url}}).catch(err=>{delete photos[goal.id];render();fail(err)})}
+form.reset();gPhotoUrl=null;delete photos.preview;pv.innerHTML="";
+suit="all";document.querySelectorAll("[data-suit]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.suit==="all"));
+location.hash="";route();render();toast("Goal added");
+const n=grid.querySelector(`[data-id="${goal.id}"]`);if(n){n.scrollIntoView({block:"center"});n.focus({preventScroll:true})}
+}catch(err){if(err.status===401)fail(err);else gErr.textContent=err.message}finally{btn.disabled=false;btn.textContent="Add to deck"}});
+const load=async()=>{try{const s=await api("/api/state");done=new Set(s.done);photos=s.photos||{};goals=s.goals||[];canEdit=!!s.canEdit;if(editKey&&!canEdit)setKey("");render()}
+catch(e){toast("Couldn't load progress. Refresh to try again.")}};
+route();render();load();
+}
+</script>
+</body>
+</html>
